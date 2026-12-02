@@ -1,6 +1,14 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { getSession } from '@zerocraft/auth-core'
 import { createPlatformAdminClient } from '@zerocraft/database/platform'
+import {
+  buildDashboardMetricValues,
+  getDashboardAccessState,
+  resolveDashboardQueryResult,
+  type CountResult,
+  type InvoiceResult,
+} from '@/lib/dashboard/studio-dashboard'
 import {
   HandWaving,
   Lifebuoy,
@@ -11,6 +19,8 @@ import {
 } from '@phosphor-icons/react/ssr'
 
 export const metadata: Metadata = { title: 'Studio Dashboard' }
+
+type DashboardStat = { label: string; value: string; icon: typeof UsersThree }
 
 /** "Good morning" / "Good afternoon" / "Good evening" based on server time. */
 function getGreeting(date = new Date()) {
@@ -27,52 +37,58 @@ function getStartOfMonth(date = new Date()) {
 }
 
 export default async function StudioDashboardPage() {
-  const user = await getSession()
-  const supabase = createPlatformAdminClient()
+  const access = getDashboardAccessState(await getSession())
+  if (!access.authenticated) redirect('/login')
 
-  const [clients, openTickets, publishedPosts, paidInvoices] = await Promise.all([
-    supabase.from('clients').select('*', { count: 'exact', head: true }),
-    supabase
-      .from('support_tickets')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'open'),
-    supabase
-      .from('blog_posts')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'published'),
-    supabase
-      .from('invoices')
-      .select('total_paise')
-      .eq('status', 'paid')
-      .gte('created_at', getStartOfMonth()),
-  ])
+  let stats: DashboardStat[]
+  let hasDataError = false
 
-  // Amounts are stored in paise; show rupees.
-  const revenueRupees = (paidInvoices.data ?? []).reduce(
-    (sum, invoice) => sum + (invoice.total_paise ?? 0),
-    0
-  ) / 100
+  try {
+    const supabase = createPlatformAdminClient()
+    const results = await Promise.allSettled([
+      supabase.from('clients').select('*', { count: 'exact', head: true }),
+      supabase.from('support_tickets').select('*', { count: 'exact', head: true }).eq('status', 'open'),
+      supabase.from('blog_posts').select('*', { count: 'exact', head: true }).eq('status', 'published'),
+      supabase.from('invoices').select('total_paise').eq('status', 'paid').gte('created_at', getStartOfMonth()),
+    ])
 
-  const stats = [
-    { label: 'Total clients', value: String(clients.count ?? 0), icon: UsersThree },
-    {
-      label: "This month's revenue",
-      value: `₹${revenueRupees.toLocaleString('en-IN')}`,
-      icon: Money,
-    },
-    { label: 'Open tickets', value: String(openTickets.count ?? 0), icon: Lifebuoy },
-    { label: 'Published posts', value: String(publishedPosts.count ?? 0), icon: NotePencil },
-  ]
+    const safeResults = [
+      resolveDashboardQueryResult(results[0] as PromiseSettledResult<CountResult>, { count: null, error: null }),
+      resolveDashboardQueryResult(results[1] as PromiseSettledResult<CountResult>, { count: null, error: null }),
+      resolveDashboardQueryResult(results[2] as PromiseSettledResult<CountResult>, { count: null, error: null }),
+      resolveDashboardQueryResult(results[3] as PromiseSettledResult<InvoiceResult>, { data: null, error: null }),
+    ]
+
+    hasDataError = safeResults.some(({ failed }) => failed)
+    const icons = [UsersThree, Money, Lifebuoy, NotePencil] as const
+    stats = buildDashboardMetricValues(
+      safeResults.map(({ result }) => result) as [CountResult, CountResult, CountResult, InvoiceResult]
+    ).map((stat, index) => ({ ...stat, icon: icons[index] }))
+  } catch {
+    stats = [
+      { label: 'Total clients', value: '—', icon: UsersThree },
+      { label: "This month's revenue", value: '—', icon: Money },
+      { label: 'Open tickets', value: '—', icon: Lifebuoy },
+      { label: 'Published posts', value: '—', icon: NotePencil },
+    ]
+    hasDataError = true
+  }
 
   return (
     <div className="zc-studio-overview">
       <div>
         <h1 className="zc-studio-overview__greeting">
-          {getGreeting()}, {user?.email}
+          {getGreeting()}, {access.email}
           <HandWaving size={20} weight="bold" className="zc-studio-overview__emoji" aria-hidden="true" />
         </h1>
         <p className="zc-studio-overview__lede">Here is where the studio stands today.</p>
       </div>
+
+      {hasDataError && (
+        <div className="zc-studio-overview__error" role="alert">
+          Dashboard metrics are temporarily unavailable. Please refresh and try again.
+        </div>
+      )}
 
       <div className="zc-studio-overview__stats">
         {stats.map((stat) => {
@@ -111,7 +127,7 @@ export default async function StudioDashboardPage() {
             <span className="zc-studio-overview__card-title">AI Daily Brief</span>
           </div>
           <p className="zc-studio-overview__card-description">
-            AI assistant initializing...
+            AI assistant is not enabled yet. Dashboard metrics remain available.
           </p>
         </div>
       </div>
