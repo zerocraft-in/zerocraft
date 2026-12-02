@@ -4,16 +4,16 @@ Date: 2026-12-02 (Asia/Calcutta)
 
 ## Decision
 
-**PASS for name/scope alignment and local build configuration.**  
+**PASS for name/scope alignment and local build configuration.**
 **BLOCKED for secret-value verification and production deployment approval.**
 
 No Vercel values were revealed or changed. No deployment, migration, Supabase database write, or production infrastructure change was performed.
 
 ## 1. Variable name verification
 
-Vercel project: `zerocraft-admin`  
-Vercel scope: `zerocraft studio`  
-Observed Vercel scope for each variable: **Production and Preview**  
+Vercel project: `zerocraft-admin`
+Vercel scope: `zerocraft studio`
+Observed Vercel scope for each variable: **Production and Preview**
 Values: masked and intentionally not inspected.
 
 | Variable | Admin source/config usage | Vercel name present | Scope |
