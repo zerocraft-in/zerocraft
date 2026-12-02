@@ -116,7 +116,7 @@ All parent-child relationships in Commerce share `store_id` columns:
 
 ## 6. Ownership Approval Template
 
-**File:** `apps/admin/PHASE_17_9_OWNERSHIP_APPROVAL_TEMPLATE.md`
+**File:** `./PHASE_17_9_OWNERSHIP_APPROVAL_TEMPLATE.md`
 
 Contains record-level templates for:
 - Platform: clients, blog_posts, support_tickets, project_templates, invoices
@@ -177,12 +177,12 @@ Each template row includes: Database, Table, Record ID, Current store_id/workspa
 
 ### Created
 - `apps/admin/tests/unit/notification-rls.test.ts` — 7 mocked notification RLS tests
-- `apps/admin/PHASE_17_9_PLATFORM_OWNERSHIP_DESIGN.md`
-- `apps/admin/PHASE_17_9_COMMERCE_OWNERSHIP_DESIGN.md`
-- `apps/admin/PHASE_17_9_PARENT_CHILD_INTEGRITY_DESIGN.md`
-- `apps/admin/PHASE_17_9_SETTINGS_SECURITY_REVIEW.md`
-- `apps/admin/PHASE_17_9_OWNERSHIP_APPROVAL_TEMPLATE.md`
-- `apps/admin/PHASE_17_9_FINAL_REPORT.md`
+- `./PHASE_17_9_PLATFORM_OWNERSHIP_DESIGN.md`
+- `./PHASE_17_9_COMMERCE_OWNERSHIP_DESIGN.md`
+- `./PHASE_17_9_PARENT_CHILD_INTEGRITY_DESIGN.md`
+- `./PHASE_17_9_SETTINGS_SECURITY_REVIEW.md`
+- `./PHASE_17_9_OWNERSHIP_APPROVAL_TEMPLATE.md`
+- `./PHASE_17_9_FINAL_REPORT.md`
 
 ---
 

@@ -178,10 +178,10 @@ The platform app_settings correction migration now includes INSERT and UPDATE po
 
 ### Created
 - `apps/admin/tests/unit/notification-rls.test.ts` — 7 mocked notification RLS tests
-- `apps/admin/PHASE_17_8_NOTIFICATION_RLS_REMEDIATION.md`
-- `apps/admin/PHASE_17_8_PLATFORM_OWNERSHIP_SCHEMA_AUDIT.md`
-- `apps/admin/PHASE_17_8_COMMERCE_OWNERSHIP_AUDIT.md`
-- `apps/admin/PHASE_17_8_FINAL_REPORT.md`
+- `./PHASE_17_8_NOTIFICATION_RLS_REMEDIATION.md`
+- `./PHASE_17_8_PLATFORM_OWNERSHIP_SCHEMA_AUDIT.md`
+- `./PHASE_17_8_COMMERCE_OWNERSHIP_AUDIT.md`
+- `./PHASE_17_8_FINAL_REPORT.md`
 
 ---
 

@@ -96,7 +96,7 @@ All 38 migration files have unique timestamps and are chronologically ordered. N
 | Concurrent last-owner protection | NOT TESTED | No database access |
 | Service-role bypass verification | NOT TESTED | No database access |
 
-A read-only SQL audit script was prepared (`PHASE_18_0_READ_ONLY_SQL_AUDIT.sql`) but not executed.
+A read-only SQL audit script was prepared (`./PHASE_18_0_READ_ONLY_SQL_AUDIT.sql`) but not executed.
 
 ---
 
@@ -169,9 +169,9 @@ A read-only SQL audit script was prepared (`PHASE_18_0_READ_ONLY_SQL_AUDIT.sql`)
 3. **Take staging database backups** (both platform and commerce)
 4. **Verify backup restore procedure** — test that backups can be restored
 5. **Apply migrations to staging** — all 38 migrations in chronological order
-6. **Run read-only SQL audit** against staging using `PHASE_18_0_READ_ONLY_SQL_AUDIT.sql`
-7. **Perform manual ownership review** — use `PHASE_18_0_OWNERSHIP_APPROVAL_REGISTER.md`
-8. **Execute RLS validation tests** — use test plan from `PHASE_18_0_RLS_VALIDATION_REPORT.md`
+6. **Run read-only SQL audit** against staging using `./PHASE_18_0_READ_ONLY_SQL_AUDIT.sql`
+7. **Perform manual ownership review** — use `./PHASE_18_0_OWNERSHIP_APPROVAL_REGISTER.md`
+8. **Execute RLS validation tests** — use test plan from `./PHASE_18_0_RLS_VALIDATION_REPORT.md`
 9. **Obtain explicit staging deployment approval**
 
 **Do not apply migrations or connect to any database without explicit staging approval.**
