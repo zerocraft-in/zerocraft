@@ -2,9 +2,9 @@
 
 > Use this as the structure for a current Admin audit or readiness document. Replace every placeholder before publishing.
 
-**Owner:** `<team or person>`  
-**Reviewed:** `YYYY-MM-DD`  
-**Scope:** `<feature, phase, or release>`  
+**Owner:** `<team or person>`
+**Reviewed:** `YYYY-MM-DD`
+**Scope:** `<feature, phase, or release>`
 **Decision:** `PASS | FAIL | BLOCKED | NOT TESTED`
 
 ## Executive summary

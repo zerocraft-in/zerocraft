@@ -33,4 +33,3 @@ The latest repository-level gate reports are kept at the repository root because
 - [Final pre-deployment gate](../../../ADMIN_FINAL_PREDEPLOYMENT_GATE_REPORT.md)
 - [Production readiness](../../../ADMIN_PRODUCTION_READINESS_REPORT.md)
 - [Environment audit](../../../ADMIN_ENVIRONMENT_VARIABLE_AUDIT.md)
-
