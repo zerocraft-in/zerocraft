@@ -1,0 +1,8 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'workers/*'
+allowBuilds:
+  esbuild: false
+  sharp: false
+  workerd: false

@@ -1,0 +1,16 @@
+{
+  "name": "@zerocraft/auth-core",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@supabase/ssr": "^0.5.2",
+    "@supabase/supabase-js": "^2.46.2"
+  },
+  "peerDependencies": {
+    "next": "^15.1.0",
+    "react": "^19.0.0"
+  },
+  "devDependencies": { "typescript": "^5.6.3" }
+}

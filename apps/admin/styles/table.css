@@ -1,0 +1,299 @@
+/* ============================================
+   TABLE — shared, reusable (not blog specific)
+   Flat Framer / Apple table: a soft filled header row,
+   hairline row dividers, pastel badges, no card, no shadow.
+
+   Usage
+     <div class="zc-table-wrap">
+       <table class="zc-table"> … </table>
+     </div>
+   ============================================ */
+
+.zc-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.zc-table {
+  width: 100%;
+  table-layout: fixed; /* column widths come from the th classes below; content can't push neighbours */
+  border-collapse: separate; /* needed for rounded header corners */
+  border-spacing: 0;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+/* ── th ── */
+.zc-table th {
+  height: 36px;
+  padding: 0 14px;
+  background: color-mix(in srgb, var(--text) 4.5%, transparent);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.zc-table th:first-child {
+  border-top-left-radius: var(--zc-r-md, 10px);
+  border-bottom-left-radius: var(--zc-r-md, 10px);
+}
+.zc-table th:last-child {
+  border-top-right-radius: var(--zc-r-md, 10px);
+  border-bottom-right-radius: var(--zc-r-md, 10px);
+}
+
+.zc-table td:first-child {
+  border-top-left-radius: var(--zc-r-md, 10px);
+  border-bottom-left-radius: var(--zc-r-md, 10px);
+}
+.zc-table td:last-child {
+  border-top-right-radius: var(--zc-r-md, 10px);
+  border-bottom-right-radius: var(--zc-r-md, 10px);
+}
+
+/* ── td ── */
+.zc-table td {
+  height: 56px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+  transition: background var(--zc-dur, 180ms) var(--zc-ease, ease);
+}
+.zc-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.zc-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+/* ── cell helpers ── */
+.zc-table__muted {
+  color: var(--text-secondary);
+}
+.zc-table__nowrap {
+  white-space: nowrap;
+}
+.zc-table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.zc-table__col-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+.zc-table tbody tr:first-child td {
+  padding-top: 18px; /* extra top padding on first body row */
+}
+
+/* ── thead → tbody spacer row ── */
+.zc-table tbody tr:first-child td {
+  border-bottom: none;
+  background: transparent !important;
+  pointer-events: none;
+  padding: 0;
+  height: 8px;
+}
+/* ── row actions (appear on hover / keyboard focus) ── */
+.zc-table__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--zc-dur, 180ms) var(--zc-ease, ease);
+}
+.zc-table tbody tr:hover .zc-table__actions,
+.zc-table tbody tr:focus-within .zc-table__actions {
+  opacity: 1;
+}
+.zc-table__icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--zc-r-sm, 8px);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background var(--zc-dur, 180ms) var(--zc-ease, ease),
+    color var(--zc-dur, 180ms) var(--zc-ease, ease);
+}
+.zc-table__icon-btn:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+.zc-table__icon-btn[data-tone="danger"]:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.zc-table__icon-btn:focus-visible {
+  outline: 2px solid var(--accent-studio);
+  outline-offset: 1px;
+}
+
+/* ── empty ── */
+.zc-table__empty {
+  padding: 56px 20px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.zc-table__empty p {
+  margin: 0;
+}
+
+/* ── badge: pastel pill, tone drives text + tint ── */
+.zc-badge {
+  --tone: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--r-pill, 999px);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--tone);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+.zc-badge[data-tone="success"] {
+  --tone: var(--success);
+}
+.zc-badge[data-tone="info"] {
+  --tone: var(--accent-studio);
+}
+.zc-badge[data-tone="warning"] {
+  --tone: var(--warning);
+}
+.zc-badge[data-tone="danger"] {
+  --tone: var(--danger);
+}
+button.zc-badge {
+  cursor: pointer;
+  transition: background var(--zc-dur, 180ms) var(--zc-ease, ease);
+}
+button.zc-badge:hover {
+  background: color-mix(in srgb, var(--tone) 24%, transparent);
+}
+button.zc-badge:focus-visible {
+  outline: 2px solid var(--accent-studio);
+  outline-offset: 2px;
+}
+
+/* ── utilities ── */
+.zc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 768px) {
+  .zc-hide-sm {
+    display: none;
+  }
+}
+@media (hover: none) {
+  .zc-table__actions {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zc-table td,
+  .zc-table__actions,
+  .zc-table__icon-btn,
+  button.zc-badge {
+    transition: none;
+  }
+}
+
+/* ── table ── */
+.zc-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  min-width: 600px; /* prevents collapse on narrow containers */
+}
+
+/* ── explicit column widths (add to your th elements) ── */
+.zc-table th:nth-child(1) {
+  width: 40%;
+} /* Title */
+.zc-table th:nth-child(2) {
+  width: 110px;
+} /* Status */
+.zc-table th:nth-child(3) {
+  width: 160px;
+} /* Tags */
+.zc-table th:nth-child(4) {
+  width: 110px;
+} /* Created */
+.zc-table th:nth-child(5) {
+  width: 110px;
+} /* Published */
+.zc-table th:nth-child(6) {
+  width: 70px;
+} /* Actions */
+
+/* ── td: use min-height via padding, not fixed height ── */
+.zc-table td {
+  height: auto; /* remove fixed height */
+  min-height: 56px; /* min-height doesn't work on td directly — */
+  padding: 14px; /* use generous padding instead */
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+  overflow: hidden; /* clip overflow within cell */
+  transition: background var(--zc-dur, 180ms) var(--zc-ease, ease);
+}
+
+/* ── title cell: truncate long titles ── */
+.zc-blog-cell__title {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.zc-blog-cell__slug {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* ── tags: prevent wrapping overflow ── */
+.zc-blog-tags {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.zc-blog-tag {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 80px;
+}

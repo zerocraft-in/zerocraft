@@ -1,0 +1,111 @@
+/* ============================================
+   DIALOG — shared confirm dialog
+   Rounded card, title + hairline divider, secondary text,
+   two equal buttons: neutral Cancel + tinted destructive.
+   No shadow; separation comes from border + dimmed backdrop.
+   ============================================ */
+
+.zc-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in srgb, #000 42%, transparent);
+  backdrop-filter: blur(4px) saturate(1.2);
+}
+
+.zc-dialog {
+  width: 100%;
+  max-width: 360px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--bg-card);
+  color: var(--text);
+}
+@supports (corner-shape: squircle) {
+  .zc-dialog {
+    border-radius: 28px;
+    corner-shape: squircle;
+  }
+  .zc-dialog__btn {
+    corner-shape: squircle;
+  }
+}
+
+.zc-dialog__title {
+  margin: 0;
+  padding: 2px 2px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.zc-dialog__text {
+  margin: 14px 2px 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
+}
+
+.zc-dialog__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.zc-dialog__btn {
+  height: 40px;
+  border: 0;
+  border-radius: var(--zc-r-md, 10px);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background var(--zc-dur, 180ms) var(--zc-ease, ease), transform var(--zc-dur, 180ms) var(--zc-ease, ease),
+    opacity var(--zc-dur, 180ms) var(--zc-ease, ease);
+}
+.zc-dialog__btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.zc-dialog__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.zc-dialog__btn:focus-visible {
+  outline: 2px solid var(--accent-studio);
+  outline-offset: 2px;
+}
+
+.zc-dialog__btn--cancel {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+.zc-dialog__btn--cancel:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+}
+
+.zc-dialog__btn--danger {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--danger);
+}
+.zc-dialog__btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 26%, transparent);
+}
+
+.zc-dialog__btn--primary {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.zc-dialog__btn--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-dialog__btn {
+    transition: none;
+  }
+}

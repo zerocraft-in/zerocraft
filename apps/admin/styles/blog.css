@@ -1,0 +1,1156 @@
+/* ============================================
+   BLOG — Studio blog CRUD
+   Framer / Apple inspired. Reads only from tokens.css
+   (light/dark handled by the tokens, no extra rules).
+
+   Principles
+   - Filled inputs, 1px transparent border, accent border on focus
+   - No drop shadows anywhere in the editor
+   - Squircle ("continuous") corners where supported
+   - One easing curve for everything: Apple's ease-out
+   ============================================ */
+
+/* ── Design primitives (no theme dependency) ── */
+:root {
+  --zc-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --zc-dur: 180ms;
+  --zc-r-sm: 8px;
+  --zc-r-md: 10px;
+  --zc-r-lg: 14px;
+}
+/* Squircle corners read smaller than circular ones, so nudge the radii up. */
+@supports (corner-shape: squircle) {
+  :root {
+    --zc-r-sm: 10px;
+    --zc-r-md: 12px;
+    --zc-r-lg: 18px;
+  }
+  .zc-btn,
+  .zc-segmented,
+  .zc-segmented button,
+  .zc-segmented--slide::before,
+  .zc-field-input,
+  .zc-field-group,
+  .zc-tags,
+  .zc-tags__chip,
+  .zc-cover-preview,
+  .zc-menu,
+  .zc-menu__btn,
+  .zc-dialog,
+  .zc-blog-form__error-banner,
+  .zc-prose pre {
+    corner-shape: squircle;
+  }
+}
+
+/* ── Shared buttons ── */
+.zc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--zc-r-md);
+  background: var(--bg-card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--zc-dur) var(--zc-ease),
+    border-color var(--zc-dur) var(--zc-ease),
+    opacity var(--zc-dur) var(--zc-ease),
+    transform var(--zc-dur) var(--zc-ease);
+}
+.zc-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.zc-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.zc-btn:focus-visible,
+.zc-icon-btn:focus-visible,
+.zc-segmented button:focus-visible,
+.zc-blog-table__btn:focus-visible,
+.zc-blog-table__status-btn:focus-visible {
+  outline: 2px solid var(--accent-studio);
+  outline-offset: 2px;
+}
+.zc-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.zc-btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.zc-btn--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.zc-btn--primary kbd {
+  font: inherit;
+  font-size: 10.5px;
+  opacity: 0.55;
+}
+.zc-btn--danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.zc-btn--danger:hover:not(:disabled) {
+  background: var(--danger);
+  opacity: 0.85;
+}
+.zc-btn--ghost-danger {
+  color: var(--danger);
+}
+.zc-btn--ghost-danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+.zc-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-input);
+  color: var(--icon);
+  transition:
+    background var(--zc-dur) var(--zc-ease),
+    color var(--zc-dur) var(--zc-ease);
+}
+.zc-icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* ── Segmented control (list toolbar) ── */
+.zc-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--zc-r-md);
+}
+.zc-segmented button {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--zc-r-md) - 2px);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--zc-dur) var(--zc-ease),
+    color var(--zc-dur) var(--zc-ease);
+}
+.zc-segmented button:hover:not(:disabled) {
+  color: var(--text);
+}
+.zc-segmented button[data-active] {
+  background: var(--bg-card);
+  color: var(--text);
+  box-shadow: var(--shadow-xs);
+}
+.zc-segmented__count {
+  margin-left: 4px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── List layout ── */
+.zc-list-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 22px 28px 90px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.zc-blog-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.zc-blog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.zc-blog-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zc-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: var(--r-input);
+  color: var(--icon);
+  box-shadow: var(--shadow-input);
+  transition: border-color var(--zc-dur) var(--zc-ease);
+}
+.zc-search:focus-within {
+  border-color: var(--input-focus-border);
+}
+.zc-search input {
+  width: 160px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-input);
+}
+.zc-search input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.zc-blog-form__select {
+  height: 32px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: var(--fs-input);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: var(--r-input);
+  color: var(--text);
+  outline: 0;
+  box-shadow: var(--shadow-input);
+}
+.zc-blog-form__select:focus {
+  border-color: var(--input-focus-border);
+}
+
+/* ── Table ── */
+.zc-blog-table {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+.zc-blog-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.zc-blog-table__head {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: var(--fs-helper);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+}
+.zc-blog-table__row {
+  transition: background var(--zc-dur) var(--zc-ease);
+}
+.zc-blog-table__row + .zc-blog-table__row .zc-blog-table__cell,
+.zc-blog-table__row:not(:first-child) .zc-blog-table__cell {
+  border-top: 1px solid var(--border);
+}
+.zc-blog-table__row:hover {
+  background: var(--bg-hover);
+}
+.zc-blog-table__cell {
+  padding: 12px 16px;
+  font-size: var(--fs-base);
+  color: var(--text);
+  vertical-align: middle;
+}
+.zc-blog-table__cell--date {
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.zc-blog-table__title-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.zc-blog-table__title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.zc-blog-table__title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zc-blog-table__title:hover {
+  color: var(--accent-studio);
+}
+.zc-blog-table__slug {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zc-blog-table__actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--zc-dur) var(--zc-ease);
+}
+.zc-blog-table__row:hover .zc-blog-table__actions,
+.zc-blog-table__row:focus-within .zc-blog-table__actions {
+  opacity: 1;
+}
+.zc-blog-table__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background var(--zc-dur) var(--zc-ease),
+    color var(--zc-dur) var(--zc-ease);
+}
+.zc-blog-table__btn--edit:hover {
+  background: var(--bg-card);
+  color: var(--accent-studio);
+}
+.zc-blog-table__btn--delete:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.zc-blog-table__status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--zc-dur) var(--zc-ease),
+    color var(--zc-dur) var(--zc-ease);
+}
+.zc-blog-table__status-btn:hover {
+  background: var(--bg-card);
+  color: var(--text);
+}
+.zc-blog-table__status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.zc-blog-table__status-btn[data-status="published"] {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+.zc-blog-table__status-btn[data-status="published"] .zc-blog-table__status-dot {
+  background: var(--success);
+}
+.zc-blog-table__status-btn[data-status="archived"] .zc-blog-table__status-dot {
+  background: var(--warning);
+}
+
+.zc-blog-table__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.zc-blog-table__tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.zc-blog-table__empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* ============================================
+   FORM SHELL
+   ┌──────────────────────────┬──────────┐
+   │ main  (only this scrolls)│  aside   │
+   ├──────────────────────────┤  full    │
+   │ footer (words · status)  │  height  │
+   └──────────────────────────┴──────────┘
+   ============================================ */
+
+/* Remove frame padding on /blog/* pages so the editor owns the full canvas. */
+.zc-main--blog {
+  padding: 0 !important;
+}
+
+/* If the app shell has its own top bar, set --blog-offset: var(--topbar-h) */
+.zc-blog-form {
+  --blog-offset: 0px;
+  /* Filled-input tokens: derived from --text so they work in light and dark. */
+  --zc-fill: color-mix(in srgb, var(--text) 5%, transparent);
+  --zc-fill-hover: color-mix(in srgb, var(--text) 8%, transparent);
+
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--blog-offset));
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* No shadows inside the editor. Structure comes from fills and 1px borders. */
+.zc-blog-form *,
+.zc-menu,
+.zc-menu * {
+  box-shadow: none !important;
+}
+
+.zc-blog-form__error-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 20px 0;
+  padding: 10px 14px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--zc-r-md);
+  color: var(--danger);
+  font-size: var(--fs-base);
+}
+
+.zc-blog-form__layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+/* Centre column = scroller + pinned footer */
+.zc-blog-form__center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The ONLY scrolling element. The scrollbar lives at the column edge. */
+.zc-blog-form__main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-gutter: stable both-edges;
+}
+.zc-blog-form__main::-webkit-scrollbar {
+  width: 8px;
+}
+.zc-blog-form__main::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+.zc-blog-form__main::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Content is centred inside the scroller.
+   Top padding clears the floating "Unsaved changes" pill. */
+.zc-blog-form__canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 88px 32px 120px;
+}
+.zc-blog-form__head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Footer: flex sibling of the scroller → never overlaps aside or sidebar.
+   The ONLY place the word count is shown. */
+.zc-blog-form__footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 36px;
+  padding: 0 24px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-card);
+}
+.zc-blog-form__words,
+.zc-blog-form__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-helper);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.zc-blog-form__state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: background var(--zc-dur) var(--zc-ease);
+}
+.zc-blog-form__state[data-status="published"] i {
+  background: var(--success);
+}
+.zc-blog-form__state[data-status="archived"] i {
+  background: var(--warning);
+}
+
+/* Safety net: hides the old duplicate footer that blog-editor.tsx still renders.
+   Delete this rule once that element is removed from blog-editor.tsx. */
+.zc-blog-editor__footer {
+  display: none !important;
+}
+
+/* Aside: full height, fixed, independent from the scroller */
+.zc-blog-form__side {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px;
+  border-left: 1px solid var(--border);
+  background: var(--bg-card);
+  scrollbar-width: none;
+}
+.zc-blog-form__side::-webkit-scrollbar {
+  display: none;
+}
+.zc-blog-form__side-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.zc-blog-form__side-actions .zc-btn {
+  width: 100%;
+  height: 34px;
+}
+
+/* Title + excerpt: borderless, type-first.
+   Height is driven by JS (see AutoTextarea), so overflow is hidden: no scrollbar. */
+.zc-blog-form__title,
+.zc-blog-form__excerpt {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  resize: none;
+  overflow: hidden;
+  scrollbar-width: none;
+  caret-color: var(--accent-studio);
+}
+.zc-blog-form__title::-webkit-scrollbar,
+.zc-blog-form__excerpt::-webkit-scrollbar {
+  display: none;
+}
+.zc-blog-form__title {
+  font-size: 38px;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.zc-blog-form__excerpt {
+  font-size: 17px;
+  line-height: 1.5;
+  letter-spacing: -0.012em;
+  color: var(--text-secondary);
+}
+.zc-blog-form__title::placeholder,
+.zc-blog-form__excerpt::placeholder {
+  color: var(--text-placeholder);
+}
+.zc-blog-form__excerpt-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-helper);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.zc-blog-form__excerpt-meta [data-over] {
+  color: var(--danger);
+}
+
+/* Fields */
+.zc-blog-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.zc-blog-form__label {
+  font-size: var(--fs-label);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
+}
+.zc-blog-form__helper {
+  margin: 0;
+  font-size: var(--fs-helper);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.zc-blog-form__error {
+  margin: 0;
+  font-size: var(--fs-helper);
+  color: var(--danger);
+}
+
+/* ── Framer-style filled input ──
+   Fill, 1px transparent border, accent border on focus, no shadow. */
+.zc-field-input,
+.zc-field-group,
+.zc-tags {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: var(--zc-r-md);
+  background: var(--zc-fill);
+  transition:
+    background var(--zc-dur) var(--zc-ease),
+    border-color var(--zc-dur) var(--zc-ease);
+}
+.zc-field-input:hover,
+.zc-field-group:hover,
+.zc-tags:hover {
+  background: var(--zc-fill-hover);
+}
+.zc-field-input:focus,
+.zc-field-group:focus-within,
+.zc-tags:focus-within {
+  border-color: var(--accent-studio);
+}
+.zc-field-input {
+  height: 34px;
+  padding: 0 12px;
+  outline: 0;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+.zc-field-input::placeholder {
+  color: var(--text-placeholder);
+}
+.zc-field-input:disabled,
+.zc-field-group[data-disabled],
+.zc-tags[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Input with a fixed prefix (slug) */
+.zc-field-group {
+  display: flex;
+  align-items: center;
+  height: 34px;
+}
+.zc-field-group__prefix {
+  flex: none;
+  padding-left: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  user-select: none;
+}
+.zc-field-group input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px 0 2px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+}
+.zc-field-group input::placeholder {
+  color: var(--text-placeholder);
+}
+
+/* Cover preview */
+.zc-cover-preview {
+  margin-top: 2px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--zc-r-lg);
+  background: var(--bg-secondary);
+}
+.zc-cover-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Tag input */
+.zc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+}
+.zc-tags__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 4px 0 9px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  color: var(--text);
+}
+.zc-tags__chip button {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background var(--zc-dur) var(--zc-ease),
+    color var(--zc-dur) var(--zc-ease);
+}
+.zc-tags__chip button:hover {
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+  color: var(--text);
+}
+.zc-tags__input {
+  flex: 1;
+  min-width: 70px;
+  height: 24px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0 6px;
+}
+.zc-tags__input::placeholder {
+  color: var(--text-placeholder);
+}
+
+/* ── Segmented control with a sliding thumb (status) ── */
+.zc-segmented--slide {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0;
+  width: 100%;
+  padding: 3px;
+  border: 1px solid transparent;
+  background: var(--zc-fill);
+}
+.zc-segmented--slide::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--n, 3));
+  border-radius: calc(var(--zc-r-md) - 3px);
+  background: color-mix(in srgb, var(--text) 12%, var(--bg-card));
+  transform: translateX(calc(var(--i, 0) * 100%));
+  transition: transform 280ms var(--zc-ease);
+}
+.zc-segmented--slide button {
+  position: relative;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: calc(var(--zc-r-md) - 3px);
+  background: transparent;
+  letter-spacing: -0.01em;
+}
+.zc-segmented--slide button[data-active] {
+  background: transparent;
+  color: var(--text);
+}
+
+/* ── Editor ── (no footer in here; the form owns the footer) */
+.zc-blog-editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 360px;
+}
+.zc-blog-editor__content {
+  flex: 1;
+  padding: 0;
+}
+.zc-blog-editor__skeleton {
+  flex: 1;
+  min-height: 320px;
+  border-radius: var(--zc-r-md);
+  background: linear-gradient(
+    90deg,
+    var(--bg-hover),
+    var(--bg-secondary),
+    var(--bg-hover)
+  );
+  background-size: 200% 100%;
+  animation: zc-shimmer 1.4s linear infinite;
+}
+
+/* Prose (ProseMirror root) */
+.zc-prose {
+  min-height: 360px;
+  outline: none;
+  caret-color: var(--accent-studio);
+  font-size: 17px;
+  line-height: 1.7;
+  letter-spacing: -0.011em;
+  color: var(--text);
+}
+.zc-prose > * + * {
+  margin-top: 0.9em;
+}
+.zc-prose h2 {
+  margin-top: 1.7em;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.zc-prose h3 {
+  margin-top: 1.5em;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.3;
+}
+.zc-prose strong {
+  font-weight: 650;
+}
+.zc-prose p {
+  margin: 0;
+}
+.zc-prose p + p {
+  margin-top: 0.9em;
+}
+.zc-prose ul,
+.zc-prose ol {
+  padding-left: 1.4em;
+}
+.zc-prose ul {
+  list-style: disc;
+}
+.zc-prose ol {
+  list-style: decimal;
+}
+.zc-prose li > p {
+  margin: 0;
+}
+.zc-prose blockquote {
+  margin-left: 0;
+  padding-left: 18px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+.zc-prose code {
+  padding: 0.12em 0.4em;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+.zc-prose pre {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--zc-r-md);
+  background: var(--bg-secondary);
+  overflow-x: auto;
+}
+.zc-prose pre code {
+  padding: 0;
+  background: none;
+  font-size: 13px;
+}
+.zc-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.9em 0;
+}
+.zc-prose a {
+  color: var(--accent-studio);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.zc-prose ::selection {
+  background: color-mix(in srgb, var(--accent-studio) 25%, transparent);
+}
+.zc-prose p.is-empty::before,
+.zc-prose h2.is-empty::before,
+.zc-prose h3.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-placeholder);
+  pointer-events: none;
+}
+.zc-prose .ProseMirror-gapcursor::after {
+  border-top-color: var(--text);
+}
+.zc-blog-editor[data-disabled] .zc-prose {
+  color: var(--text-secondary);
+}
+
+/* ── Bubble + floating menus (border + blur, no shadow) ── */
+.zc-menu-layer {
+  z-index: 40;
+}
+.zc-menu {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--zc-r-lg);
+}
+.zc-menu--bubble {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-fg);
+}
+.zc-menu--float {
+  background: color-mix(in srgb, var(--bg-card) 86%, transparent);
+  backdrop-filter: saturate(1.4) blur(16px);
+  color: var(--text-secondary);
+}
+.zc-menu__btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--zc-r-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background var(--zc-dur) var(--zc-ease),
+    color var(--zc-dur) var(--zc-ease);
+}
+.zc-menu--bubble .zc-menu__btn:hover {
+  background: color-mix(in srgb, var(--accent-fg) 16%, transparent);
+}
+.zc-menu--bubble .zc-menu__btn[data-active] {
+  background: color-mix(in srgb, var(--accent-fg) 26%, transparent);
+}
+.zc-menu--float .zc-menu__btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.zc-menu--float .zc-menu__btn[data-active] {
+  background: var(--bg-hover);
+  color: var(--accent-studio);
+}
+.zc-menu__sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: currentColor;
+  opacity: 0.2;
+}
+.zc-menu__link {
+  width: 200px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--fs-input);
+}
+.zc-menu__link::placeholder {
+  color: inherit;
+  opacity: 0.55;
+}
+
+/* ── Confirm dialog ── */
+.zc-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(2px);
+}
+.zc-dialog {
+  width: 100%;
+  max-width: 380px;
+  padding: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow);
+}
+.zc-dialog__title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.zc-dialog__text {
+  margin: 0 0 18px;
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.zc-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ── Motion + responsive ── */
+@keyframes zc-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Tablet / mobile: normal page flow, footer sticks to the viewport bottom */
+@media (max-width: 900px) {
+  .zc-blog-form {
+    height: auto;
+    min-height: calc(100dvh - var(--blog-offset));
+    overflow: visible;
+  }
+  .zc-blog-form__layout {
+    grid-template-columns: 1fr;
+  }
+  .zc-blog-form__main {
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+  .zc-blog-form__canvas {
+    padding: 72px 18px 48px;
+  }
+  .zc-blog-form__footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    padding: 0 18px;
+  }
+  .zc-blog-form__side {
+    height: auto;
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 768px) {
+  .zc-list-layout {
+    padding: 18px 18px 80px;
+  }
+  .zc-blog-form__title {
+    font-size: 30px;
+  }
+  .zc-hide-sm {
+    display: none;
+  }
+  .zc-blog-table__actions {
+    opacity: 1;
+  }
+  .zc-search input {
+    width: 110px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-blog-editor__skeleton {
+    animation: none;
+  }
+  .zc-btn,
+  .zc-menu__btn,
+  .zc-blog-table__row,
+  .zc-field-input,
+  .zc-field-group,
+  .zc-tags,
+  .zc-segmented--slide::before {
+    transition: none;
+  }
+}

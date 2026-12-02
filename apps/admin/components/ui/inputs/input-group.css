@@ -1,0 +1,219 @@
+.zc-ui-input-group {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--zc-field-border);
+  border-radius: 7px;
+  background: var(--zc-field-bg);
+  box-shadow: var(--zc-field-shadow);
+  transition:
+    border-color 150ms ease,
+    box-shadow 200ms var(--zc-field-ease);
+}
+.zc-ui-input-group:hover {
+  border-color: var(--zc-field-border-hover);
+}
+.zc-ui-input-group:focus-within {
+  border-color: var(--zc-field-ink);
+  box-shadow:
+    var(--zc-field-shadow),
+    0 0 0 3px color-mix(in srgb, var(--zc-field-ink) 10%, transparent);
+}
+.zc-ui-input-group[data-invalid="true"],
+.zc-ui-input-group[data-invalid="true"]:hover {
+  border-color: var(--zc-field-danger);
+}
+.zc-ui-input-group[data-invalid="true"]:focus-within {
+  box-shadow:
+    var(--zc-field-shadow),
+    0 0 0 3px color-mix(in srgb, var(--zc-field-danger) 18%, transparent);
+}
+.zc-ui-input-group:has([data-slot="input-group-control"]:disabled) {
+  background: var(--zc-field-sel);
+  opacity: 0.55;
+}
+
+/* The input and textarea inside the group have no border of their own */
+.zc-ui-input-group__control {
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--zc-field-ink);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.4;
+  outline: 0;
+  box-shadow: none;
+}
+.zc-ui-input-group__control::placeholder {
+  color: var(--zc-field-faint);
+}
+.zc-ui-input-group__control:disabled {
+  cursor: not-allowed;
+}
+.zc-ui-input-group__control[data-align="center"] {
+  text-align: center;
+}
+.zc-ui-input-group__control[data-align="end"] {
+  text-align: end;
+}
+textarea.zc-ui-input-group__control {
+  flex: 1 1 100%;
+  height: auto;
+  min-height: 72px;
+  padding: 8px 10px;
+  line-height: 1.5;
+  resize: none;
+}
+
+/* Addons sit after the control in the DOM and are placed with order */
+.zc-ui-input-group__addon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--zc-field-mute);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: text;
+  user-select: none;
+}
+.zc-ui-input-group__addon svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.zc-ui-input-group__addon[data-align="inline-start"] {
+  order: -1;
+  padding: 0 0 0 10px;
+}
+.zc-ui-input-group__addon[data-align="inline-end"] {
+  order: 1;
+  padding: 0 10px 0 0;
+}
+.zc-ui-input-group__addon[data-align="block-start"] {
+  order: -2;
+  flex: 0 0 100%;
+  justify-content: space-between;
+  padding: 8px 10px 0;
+  min-height: 0;
+}
+.zc-ui-input-group__addon[data-align="block-end"] {
+  order: 2;
+  flex: 0 0 100%;
+  justify-content: space-between;
+  padding: 0 10px 8px;
+  min-height: 0;
+}
+.zc-ui-input-group__addon:has(button) {
+  cursor: default;
+}
+.zc-ui-input-group__addon[data-align="inline-start"]:has(button) {
+  padding-left: 5px;
+}
+.zc-ui-input-group__addon[data-align="inline-end"]:has(button) {
+  padding-right: 5px;
+}
+
+.zc-ui-input-group__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--zc-field-mute);
+  font-size: 12px;
+  line-height: 1;
+}
+.zc-ui-input-group__text svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Buttons inside the group */
+.zc-ui-input-group__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--zc-field-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+.zc-ui-input-group__btn:focus-visible {
+  outline: 2px solid var(--zc-field-ink);
+  outline-offset: 1px;
+}
+.zc-ui-input-group__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.zc-ui-input-group__btn[data-size="xs"] {
+  height: 22px;
+  padding: 0 8px;
+}
+.zc-ui-input-group__btn[data-size="icon-xs"] {
+  width: 22px;
+  height: 22px;
+}
+.zc-ui-input-group__btn[data-size="sm"] {
+  height: 26px;
+  padding: 0 10px;
+}
+.zc-ui-input-group__btn[data-size="icon-sm"] {
+  width: 26px;
+  height: 26px;
+}
+.zc-ui-input-group__btn svg {
+  width: 14px;
+  height: 14px;
+}
+.zc-ui-input-group__btn[data-variant="ghost"] {
+  color: var(--zc-field-mute);
+}
+.zc-ui-input-group__btn[data-variant="ghost"]:hover:not(:disabled) {
+  background: var(--zc-field-sel);
+  color: var(--zc-field-ink);
+}
+.zc-ui-input-group__btn[data-variant="default"] {
+  background: var(--zc-field-ink);
+  color: var(--zc-field-bg);
+}
+.zc-ui-input-group__btn[data-variant="secondary"] {
+  background: var(--zc-field-sel);
+}
+.zc-ui-input-group__btn[data-variant="outline"] {
+  border-color: var(--zc-field-border);
+}
+.zc-ui-input-group__btn[data-variant="outline"]:hover:not(:disabled) {
+  background: var(--zc-field-sel);
+}
+.zc-ui-input-group__btn[data-variant="destructive"] {
+  background: color-mix(in srgb, var(--zc-field-danger) 12%, transparent);
+  color: var(--zc-field-danger);
+}
+.zc-ui-input-group__btn[data-variant="link"] {
+  padding-inline: 2px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zc-ui-input-group,
+  .zc-ui-input-group__btn {
+    transition: none;
+  }
+}

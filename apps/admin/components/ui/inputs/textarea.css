@@ -1,0 +1,61 @@
+.zc-ui-textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 76px;
+  padding: 8px 10px;
+  border: 1px solid var(--zc-field-border);
+  border-radius: 7px;
+  background: var(--zc-field-bg);
+  color: var(--zc-field-ink);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.5;
+  box-shadow: var(--zc-field-shadow);
+  outline: 0;
+  resize: vertical;
+  transition:
+    border-color 150ms ease,
+    box-shadow 200ms var(--zc-field-ease),
+    background 150ms ease;
+}
+.zc-ui-textarea::placeholder {
+  color: var(--zc-field-faint);
+}
+.zc-ui-textarea:hover:not(:disabled) {
+  border-color: var(--zc-field-border-hover);
+}
+.zc-ui-textarea:focus-visible {
+  border-color: var(--zc-field-ink);
+  box-shadow:
+    var(--zc-field-shadow),
+    0 0 0 3px color-mix(in srgb, var(--zc-field-ink) 10%, transparent);
+}
+.zc-ui-textarea[data-align='center'] {
+  text-align: center;
+}
+.zc-ui-textarea[data-align='end'] {
+  text-align: end;
+}
+.zc-ui-textarea[data-autoresize='true'] {
+  resize: none;
+  overflow: hidden;
+}
+.zc-ui-textarea[data-invalid='true'] {
+  border-color: var(--zc-field-danger);
+}
+.zc-ui-textarea[data-invalid='true']:focus-visible {
+  box-shadow:
+    var(--zc-field-shadow),
+    0 0 0 3px color-mix(in srgb, var(--zc-field-danger) 18%, transparent);
+}
+.zc-ui-textarea:disabled {
+  background: var(--zc-field-sel);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zc-ui-textarea {
+    transition: none;
+  }
+}

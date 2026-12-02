@@ -1,0 +1,134 @@
+.zc-ui-otp {
+  display: flex;
+  width: 100%;
+}
+.zc-ui-otp[data-align='start'] {
+  justify-content: flex-start;
+}
+.zc-ui-otp[data-align='center'] {
+  justify-content: center;
+}
+.zc-ui-otp[data-align='end'] {
+  justify-content: flex-end;
+}
+
+.zc-ui-otp__field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.zc-ui-otp__group {
+  display: flex;
+  align-items: center;
+}
+
+/* Slots in a group share borders */
+.zc-ui-otp__slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 38px;
+  border: 1px solid var(--zc-field-border);
+  background: var(--zc-field-bg);
+  color: var(--zc-field-ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: var(--zc-field-shadow);
+  transition: border-color 150ms ease, background 150ms ease;
+}
+.zc-ui-otp__slot + .zc-ui-otp__slot {
+  margin-left: -1px;
+}
+.zc-ui-otp__slot:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.zc-ui-otp__slot:last-child {
+  border-radius: 0 7px 7px 0;
+}
+.zc-ui-otp__slot:only-child {
+  border-radius: 7px;
+}
+.zc-ui-otp[data-invalid='true'] .zc-ui-otp__slot {
+  border-color: var(--zc-field-danger);
+}
+.zc-ui-otp[data-disabled='true'] {
+  opacity: 0.55;
+}
+.zc-ui-otp[data-disabled='true'] .zc-ui-otp__slot {
+  background: var(--zc-field-sel);
+}
+
+.zc-ui-otp__char {
+  display: block;
+}
+.zc-ui-otp__caret {
+  width: 1px;
+  height: 16px;
+  background: var(--zc-field-ink);
+  animation: zc-ui-otp-blink 1.05s steps(1) infinite;
+}
+@keyframes zc-ui-otp-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* The active ring slides from slot to slot */
+.zc-ui-otp__ring {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border: 1px solid var(--zc-field-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zc-field-ink) 10%, transparent);
+  pointer-events: none;
+}
+.zc-ui-otp[data-invalid='true'] .zc-ui-otp__ring {
+  border-color: var(--zc-field-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zc-field-danger) 18%, transparent);
+}
+
+.zc-ui-otp__sep {
+  display: flex;
+  align-items: center;
+  color: var(--zc-field-faint);
+}
+.zc-ui-otp__sep span {
+  width: 8px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+/* The real input sits on top, invisible. It receives typing, paste and focus. */
+.zc-ui-otp__input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  opacity: 0;
+  outline: 0;
+  cursor: text;
+}
+.zc-ui-otp__input:disabled {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-ui-otp__slot {
+    transition: none;
+  }
+  .zc-ui-otp__caret {
+    animation: none;
+  }
+}

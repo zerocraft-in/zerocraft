@@ -1,0 +1,79 @@
+/* ============================================
+   ZEROCRAFT GLOBALS
+   app/globals.css
+   
+   Import order matters:
+   1. Design tokens
+   2. Base reset
+   3. Components
+   4. Auth
+   5. Dashboard
+   ============================================ */
+
+@theme {
+  --color-paper: #fafafa;
+  --color-surface: #ffffff;
+  --color-ink: #09090b;
+  --color-line: #e4e4e7;
+
+  --color-studio-50: #f1efff;
+  --color-studio-100: #e3dfff;
+  --color-studio-500: #5b4be0;
+  --color-studio-600: #493ac2;
+  --color-studio-700: #3a2f99;
+
+  --color-store-50: #fdf0eb;
+  --color-store-100: #fbdfd4;
+  --color-store-500: #e2542c;
+  --color-store-600: #c14522;
+  --color-store-700: #99351a;
+
+  --font-mono:
+    var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+
+  --animate-dirty-pulse: dirty-pulse 1.9s ease-out infinite;
+
+  @keyframes dirty-pulse {
+    0% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    70%,
+    100% {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
+}
+
+@import "../styles/index.css";
+
+body {
+  background: var(--bg-secondary);
+    min-height: 100dvh;
+}
+.app {
+  position: relative;
+}
+
+.app.ns {
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+.app {
+  display: grid;
+  grid-template-columns: 56px 184px minmax(0, 1fr);
+  height: 100%;
+  min-height: 540px;
+  margin: 0 auto;
+  background: var(--app);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.zc-main {
+  overflow-y: auto;
+  padding: 22px 28px 90px;
+  position: relative;
+
+}

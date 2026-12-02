@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build
+.next/
+dist/
+build/
+out/
+.vercel/
+coverage/
+
+# Env — NEVER COMMIT
+.env
+.env.local
+.env.*.local
+!.env.example
+.env.production
+.env.development
+
+# Supabase
+supabase/.temp/
+supabase/.branches/
+
+# Turbo + Editor
+.turbo/
+.DS_Store
+.idea/
+.vscode/settings.json
+**/.temp/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+*.pem
+*.key
+*.p12
+*.crt
+
+# Cloudflare
+.wrangler/
+worker-dist/

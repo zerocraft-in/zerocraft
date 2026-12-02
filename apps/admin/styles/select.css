@@ -1,0 +1,192 @@
+/* ============================================
+   SELECT — shared by StatusSelect and <Select>
+   Trigger: bordered box + up/down caret.
+   Menu: rounded panel, check + label (+ hint / count) rows,
+   gray highlight on the active row.
+   Variants: default "field" (full width) and "ghost" (compact, toolbar).
+   Needs the --zc-* primitives from blog.css (:root), with fallbacks.
+   ============================================ */
+
+.zc-select {
+  position: relative;
+  width: 100%;
+}
+
+/* ── Trigger ── */
+.zc-select__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--zc-r-md, 10px);
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--zc-dur, 180ms) var(--zc-ease, ease), background var(--zc-dur, 180ms) var(--zc-ease, ease);
+}
+.zc-select__trigger svg {
+  flex: none;
+  color: var(--icon);
+}
+.zc-select__trigger:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+.zc-select__trigger:focus-visible,
+.zc-select[data-open] .zc-select__trigger {
+  outline: 0;
+  border-color: var(--accent-studio);
+}
+.zc-select__trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Menu ── */
+.zc-select__menu {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--zc-r-lg, 14px);
+  background: var(--bg-card);
+  box-shadow: var(--shadow);
+  outline: 0;
+  transform-origin: top center;
+  animation: zc-pop-in 160ms var(--zc-ease, ease);
+}
+/* The blog editor is shadow-free; this floating panel is the one exception. */
+.zc-blog-form .zc-select__menu {
+  box-shadow: var(--shadow) !important;
+}
+.zc-select[data-align='end'] .zc-select__menu {
+  left: auto;
+  right: 0;
+}
+
+/* ── Option ── */
+.zc-select__option {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--zc-r-md, 10px);
+  cursor: pointer;
+  transition: background var(--zc-dur, 180ms) var(--zc-ease, ease);
+}
+.zc-select__option + .zc-select__option {
+  margin-top: 2px;
+}
+.zc-select__option[data-active] {
+  background: var(--bg-hover);
+}
+.zc-select__check {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  color: var(--text);
+}
+.zc-select__label {
+  display: block;
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.zc-select__hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* Single-line option with an optional right-aligned value (count) */
+.zc-select__option--compact {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 7px 10px;
+}
+.zc-select__meta {
+  margin-left: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Ghost variant: compact, borderless trigger for toolbars ── */
+.zc-select--ghost {
+  width: auto;
+}
+.zc-select--ghost .zc-select__trigger {
+  width: auto;
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border-color: transparent;
+  border-radius: var(--zc-r-sm, 8px);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+}
+.zc-select--ghost .zc-select__trigger:hover:not(:disabled),
+.zc-select--ghost[data-open] .zc-select__trigger {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.zc-select--ghost .zc-select__trigger:focus-visible {
+  border-color: transparent;
+  outline: 2px solid var(--accent-studio);
+  outline-offset: 1px;
+}
+.zc-select--ghost .zc-select__menu {
+  right: auto;
+  min-width: 200px;
+}
+.zc-select--ghost[data-align='end'] .zc-select__menu {
+  left: auto;
+  right: 0;
+}
+
+/* ── Squircle corners where supported ── */
+@supports (corner-shape: squircle) {
+  .zc-select__trigger,
+  .zc-select__menu,
+  .zc-select__option {
+    corner-shape: squircle;
+  }
+}
+
+@keyframes zc-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-select__menu {
+    animation: none;
+  }
+  .zc-select__trigger,
+  .zc-select__option {
+    transition: none;
+  }
+}

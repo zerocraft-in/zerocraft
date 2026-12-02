@@ -1,0 +1,214 @@
+/* ============================================
+   BLOG LIST — page layout, toolbar, blog cells.
+   Table, badge and dialog styles live in table.css / dialog.css.
+   Needs the --zc-* primitives from blog.css (:root).
+   ============================================ */
+
+.zc-list-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 28px 90px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ── Header: title left, action right ── */
+.zc-list-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.zc-list-head__title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  color: var(--text);
+}
+.zc-list-head__desc {
+  margin: 4px 0 0;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
+}
+.zc-list-head .zc-btn {
+  height: 34px;
+  padding: 0 14px;
+}
+
+/* ── Error banner ── */
+.zc-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--zc-r-md, 10px);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* ── Empty ── */
+.zc-blog-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 32px 0;
+}
+
+/* ── Toolbar: [ All ⌃⌄ | 🔍 Search …………… | Newest ⌃⌄ ] ── */
+.zc-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 42px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--zc-r-lg, 14px);
+  background: var(--bg-card);
+  transition: border-color var(--zc-dur, 180ms) var(--zc-ease, ease);
+}
+.zc-toolbar:focus-within {
+  border-color: var(--border-strong);
+}
+.zc-toolbar__search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 8px;
+  color: var(--icon);
+  cursor: text;
+}
+.zc-toolbar__search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.zc-toolbar__search input::placeholder {
+  color: var(--text-placeholder);
+}
+.zc-toolbar__sep {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+}
+
+/* ── Select: compact "ghost" variant for the toolbar.
+   Base .zc-select styles come from status-select.css. ── */
+.zc-select--ghost {
+  width: auto;
+}
+.zc-select--ghost .zc-select__trigger {
+  width: auto;
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border-color: transparent;
+  border-radius: var(--zc-r-sm, 8px);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+}
+.zc-select--ghost .zc-select__trigger:hover:not(:disabled),
+.zc-select--ghost[data-open] .zc-select__trigger {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.zc-select--ghost .zc-select__trigger:focus-visible {
+  border-color: transparent;
+  outline: 2px solid var(--accent-studio);
+  outline-offset: 1px;
+}
+.zc-select--ghost .zc-select__menu {
+  right: auto;
+  min-width: 200px;
+}
+.zc-select[data-align='end'] .zc-select__menu {
+  right: 0;
+  left: auto;
+}
+.zc-toolbar .zc-select__menu {
+  box-shadow: var(--shadow);
+}
+.zc-select__option--compact {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 7px 10px;
+}
+.zc-select__meta {
+  margin-left: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Blog table cells ── */
+.zc-blog-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 360px;
+}
+.zc-blog-cell__title {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--zc-dur, 180ms) var(--zc-ease, ease);
+}
+.zc-blog-cell__title:hover {
+  color: var(--accent-studio);
+}
+.zc-blog-cell__slug {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zc-blog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.zc-blog-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: var(--r-pill, 999px);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 18px;
+}
+
+@media (max-width: 768px) {
+  .zc-list-layout {
+    padding: 20px 18px 80px;
+  }
+  .zc-list-head__title {
+    font-size: 22px;
+  }
+}

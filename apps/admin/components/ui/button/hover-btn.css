@@ -1,0 +1,88 @@
+/* ------------------------------------------------------------------
+   Hover label button
+   Icon stays put. Only the text swaps on hover and keyboard focus.
+   Imported by HoverLabelButton.tsx.
+   ------------------------------------------------------------------ */
+:root {
+  --zc-hlb-fg: #0b0b0b;
+  --zc-hlb-bg-hover: #f4f4f4;
+}
+:root[data-theme="dark"] {
+  --zc-hlb-fg: #f2f2f2;
+  --zc-hlb-bg-hover: #262626;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --zc-hlb-fg: #f2f2f2;
+    --zc-hlb-bg-hover: #262626;
+  }
+}
+
+.zc-hlb {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--zc-hlb-fg);
+  width: max-content;
+  height: 24px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 150ms ease;
+}
+.zc-hlb:hover,
+.zc-hlb[data-active="true"] {
+  background: var(--zc-hlb-bg-hover);
+}
+.zc-hlb:focus-visible {
+  outline: 2px solid var(--zc-hlb-fg);
+  outline-offset: 2px;
+}
+
+.zc-hlb__icon {
+  display: inline-flex;
+  flex: none;
+}
+
+/* Both labels share one grid cell, so the width is the longer label and
+   never changes. overflow hidden clips the slide so nothing spills out. */
+.zc-hlb__text {
+  display: grid;
+  overflow: hidden;
+  padding-block: 1px;
+}
+.zc-hlb__label {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+/* The hover label starts hidden, before JS runs */
+.zc-hlb__label + .zc-hlb__label {
+  opacity: 0;
+}
+
+.zc-hlb__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-hlb {
+    transition: none;
+  }
+}

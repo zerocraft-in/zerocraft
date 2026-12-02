@@ -1,0 +1,68 @@
+.zc-ui-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--zc-field-border);
+  border-radius: 7px;
+  background: var(--zc-field-bg);
+  color: var(--zc-field-ink);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.4;
+  box-shadow: var(--zc-field-shadow);
+  outline: 0;
+  transition:
+    border-color 150ms ease,
+    box-shadow 200ms var(--zc-field-ease),
+    background 150ms ease;
+}
+.zc-ui-input::placeholder {
+  color: var(--zc-field-faint);
+}
+.zc-ui-input:hover:not(:disabled) {
+  border-color: var(--zc-field-border-hover);
+}
+.zc-ui-input:focus-visible {
+  border-color: var(--zc-field-ink);
+  box-shadow:
+    var(--zc-field-shadow),
+    0 0 0 3px color-mix(in srgb, var(--zc-field-ink) 10%, transparent);
+}
+.zc-ui-input[data-align='center'] {
+  text-align: center;
+}
+.zc-ui-input[data-align='end'] {
+  text-align: end;
+}
+.zc-ui-input[data-invalid='true'] {
+  border-color: var(--zc-field-danger);
+}
+.zc-ui-input[data-invalid='true']:focus-visible {
+  box-shadow:
+    var(--zc-field-shadow),
+    0 0 0 3px color-mix(in srgb, var(--zc-field-danger) 18%, transparent);
+}
+.zc-ui-input:disabled {
+  background: var(--zc-field-sel);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.zc-ui-input[type='file'] {
+  padding-top: 6px;
+}
+.zc-ui-input::file-selector-button {
+  margin-right: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--zc-field-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zc-ui-input {
+    transition: none;
+  }
+}

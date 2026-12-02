@@ -1,0 +1,208 @@
+/* ============================================
+   ZEROCRAFT DESIGN TOKENS
+   Light/dark surface, border, text, input and
+   motion values. Everything else reads from here.
+   ============================================ */
+
+:root,
+[data-theme="light"] {
+  /* Surfaces */
+  --bg:          #f5f5f5;   /* backdrop */
+  --bg-card:     #ffffff;   /* app */
+  --bg-hover:    #f4f4f4;   /* selected */
+  --bg-secondary:#f9f9f9;
+
+  /* Borders */
+  --border:         #ececec;   /* line */
+  --border-dotted:  #d6d6d6;   /* dotted */
+  --border-strong:  #d6d6d6;
+  --border-focus:   #0b0b0b;
+
+  /* Text */
+  --text:           #0b0b0b;   /* ink */
+  --text-secondary: #7a7a7a;   /* mute */
+  --text-muted:     #a3a3a3;   /* faint */
+  --text-placeholder:#a3a3a3;
+
+  /* Icons */
+  --icon: #8a8a8a;
+
+  /* Accent (neutral ink in this theme) */
+  --accent:       #0b0b0b;
+  --accent-fg:    #ffffff;
+  --accent-hover: #1f1f1f;
+
+  /* Input */
+  --input-bg:          #ffffff;
+  --input-bg-hover:    #f5f5f5;
+  --input-border:      #dcdcdc;
+  --input-focus-bg:    #ffffff;
+  --input-focus-border:#0b0b0b;
+  --shadow-input:      0 1px 2px rgba(0, 0, 0, 0.06);
+
+  /* Danger */
+  --danger:         #e5484d;
+  --danger-bg:      rgba(229, 72, 77, 0.07);
+  --danger-border:  rgba(229, 72, 77, 0.5);
+  --danger-ring:    rgba(229, 72, 77, 0.12);
+
+  /* Surface aliases */
+  --surface: #f9f9f9;
+  --paper:   #ffffff;
+  --ink:     #0b0b0b;
+  --line:    #ececec;
+
+  /* Success */
+  --success: #16a34a;
+  --success-bg: rgba(22, 163, 74, 0.1);
+  --success-border: rgba(22, 163, 74, 0.2);
+
+  /* Warning */
+  --warning: #d97706;
+  --warning-bg: rgba(217, 119, 6, 0.1);
+  --warning-border: rgba(217, 119, 6, 0.2);
+
+  /* Google btn — light mode: dark bg */
+  --google-bg:    #0d0d0d;
+  --google-fg:    #ffffff;
+  --google-hover: #262626;
+
+  /* Workspace accent colors */
+  --accent-studio: #5b4be0;
+  --accent-store:  #e2542c;
+
+  /* Radius */
+  --r-input:  7px;
+  --r-btn:    8px;
+  --r-card:   10px;
+  --r:        8px;
+  --r-md:     10px;
+  --r-lg:     12px;
+  --r-xl:     16px;
+  --r-frame:  22px;
+  --r-pill:   99px;
+  --r-full:   9999px;
+
+  /* Shadow */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow:    0 2px 8px rgba(0, 0, 0, 0.08);
+
+  /* Typography */
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Segoe UI Mono',
+    Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --fs-base:      13px;
+  --fs-input:     12.5px;
+  --fs-label:     11.5px;
+  --fs-helper:    11px;
+  --fs-section:   12.5px;
+  --fs-breadcrumb:15px;
+  --fs-page-title:21px;
+
+  /* Motion */
+  --dur-fast:  150ms;
+  --dur-base:  300ms;
+  --dur-bar:   380ms;
+  --ease-base: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-hover: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] {
+  /* Surfaces */
+  --bg:          #1b1b1b;   /* backdrop */
+  --bg-card:     #0f0f0f;   /* app */
+  --bg-hover:    #262626;   /* selected */
+  --bg-secondary:#141414;
+
+  /* Borders */
+  --border:         #232323;   /* line */
+  --border-dotted:  #333333;   /* dotted */
+  --border-strong:  #333333;
+  --border-focus:   #f2f2f2;
+
+  /* Text */
+  --text:           #f2f2f2;   /* ink */
+  --text-secondary: #8a8a8a;   /* mute */
+  --text-muted:     #666666;   /* faint */
+  --text-placeholder:#666666;
+
+  /* Icons */
+  --icon: #777777;
+
+  /* Accent */
+  --accent:       #f2f2f2;
+  --accent-fg:    #0f0f0f;
+  --accent-hover: #d4d4d4;
+
+  /* Input */
+  --input-bg:          #0f0f0f;
+  --input-bg-hover:    #141414;
+  --input-border:      #333333;
+  --input-focus-bg:    #0f0f0f;
+  --input-focus-border:#f2f2f2;
+  --shadow-input:      none;
+
+  /* Danger */
+  --danger:         #e5484d;
+  --danger-bg:      rgba(229, 72, 77, 0.1);
+  --danger-border:  rgba(229, 72, 77, 0.55);
+  --danger-ring:    rgba(229, 72, 77, 0.12);
+
+  /* Surface aliases */
+  --surface: #141414;
+  --paper:   #0f0f0f;
+  --ink:     #f2f2f2;
+  --line:    #232323;
+
+  /* Success */
+  --success: #4ade80;
+  --success-bg: rgba(74, 222, 128, 0.15);
+  --success-border: rgba(74, 222, 128, 0.3);
+
+  /* Warning */
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.15);
+  --warning-border: rgba(251, 191, 36, 0.3);
+
+  /* Google btn — dark mode: light bg */
+  --google-bg:    #ededed;
+  --google-fg:    #0a0a0a;
+  --google-hover: #d4d4d4;
+
+  /* Workspace accent colors */
+  --accent-studio: #8a7ce6;
+  --accent-store:  #e8745a;
+
+  /* Radius */
+  --r-input:  7px;
+  --r-btn:    8px;
+  --r-card:   10px;
+  --r:        8px;
+  --r-md:     10px;
+  --r-lg:     12px;
+  --r-xl:     16px;
+  --r-frame:  22px;
+  --r-pill:   99px;
+  --r-full:   9999px;
+
+  /* Shadow */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow:    0 2px 8px rgba(0, 0, 0, 0.5);
+
+  /* Typography sizes */
+  --fs-base:      13px;
+  --fs-input:     12.5px;
+  --fs-label:     11.5px;
+  --fs-helper:    11px;
+  --fs-section:   12.5px;
+  --fs-breadcrumb:15px;
+  --fs-page-title:21px;
+
+  /* Motion */
+  --dur-fast:  150ms;
+  --dur-base:  300ms;
+  --dur-bar:   380ms;
+  --ease-base: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-hover: cubic-bezier(0.22, 1, 0.36, 1);
+}
