@@ -1,0 +1,74 @@
+name: Security Gates
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  supabase:
+    name: Supabase migration and advisor gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: node infrastructure/security/supabase-gates.mjs
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PLATFORM_REF: ${{ secrets.SUPABASE_PLATFORM_REF }}
+          SUPABASE_COMMERCE_REF: ${{ secrets.SUPABASE_COMMERCE_REF }}
+
+  rls:
+    name: Cross-tenant RLS regression tests
+    runs-on: ubuntu-latest
+    needs: supabase
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir apps/admin exec playwright install --with-deps chromium
+      - name: Require isolated staging test identities
+        shell: bash
+        env:
+          RLS_PLATFORM_URL: ${{ secrets.RLS_PLATFORM_URL }}
+          RLS_PLATFORM_ANON_KEY: ${{ secrets.RLS_PLATFORM_ANON_KEY }}
+          RLS_COMMERCE_URL: ${{ secrets.RLS_COMMERCE_URL }}
+          RLS_COMMERCE_ANON_KEY: ${{ secrets.RLS_COMMERCE_ANON_KEY }}
+          RLS_USER_A_EMAIL: ${{ secrets.RLS_USER_A_EMAIL }}
+          RLS_USER_A_PASSWORD: ${{ secrets.RLS_USER_A_PASSWORD }}
+          RLS_USER_B_EMAIL: ${{ secrets.RLS_USER_B_EMAIL }}
+          RLS_USER_B_PASSWORD: ${{ secrets.RLS_USER_B_PASSWORD }}
+          RLS_WORKSPACE_A_ID: ${{ secrets.RLS_WORKSPACE_A_ID }}
+          RLS_WORKSPACE_B_ID: ${{ secrets.RLS_WORKSPACE_B_ID }}
+          RLS_STORE_A_ID: ${{ secrets.RLS_STORE_A_ID }}
+          RLS_STORE_B_ID: ${{ secrets.RLS_STORE_B_ID }}
+        run: |
+          for name in RLS_PLATFORM_URL RLS_PLATFORM_ANON_KEY RLS_COMMERCE_URL RLS_COMMERCE_ANON_KEY RLS_USER_A_EMAIL RLS_USER_A_PASSWORD RLS_USER_B_EMAIL RLS_USER_B_PASSWORD RLS_WORKSPACE_A_ID RLS_WORKSPACE_B_ID RLS_STORE_A_ID RLS_STORE_B_ID; do
+            test -n "${!name}" || { echo "Missing required secret: $name"; exit 1; }
+          done
+      - run: pnpm --dir apps/admin exec playwright test tests/e2e/rls-cross-tenant.spec.ts --project=chromium
+        env:
+          RLS_PLATFORM_URL: ${{ secrets.RLS_PLATFORM_URL }}
+          RLS_PLATFORM_ANON_KEY: ${{ secrets.RLS_PLATFORM_ANON_KEY }}
+          RLS_COMMERCE_URL: ${{ secrets.RLS_COMMERCE_URL }}
+          RLS_COMMERCE_ANON_KEY: ${{ secrets.RLS_COMMERCE_ANON_KEY }}
+          RLS_USER_A_EMAIL: ${{ secrets.RLS_USER_A_EMAIL }}
+          RLS_USER_A_PASSWORD: ${{ secrets.RLS_USER_A_PASSWORD }}
+          RLS_USER_B_EMAIL: ${{ secrets.RLS_USER_B_EMAIL }}
+          RLS_USER_B_PASSWORD: ${{ secrets.RLS_USER_B_PASSWORD }}
+          RLS_WORKSPACE_A_ID: ${{ secrets.RLS_WORKSPACE_A_ID }}
+          RLS_WORKSPACE_B_ID: ${{ secrets.RLS_WORKSPACE_B_ID }}
+          RLS_STORE_A_ID: ${{ secrets.RLS_STORE_A_ID }}
+          RLS_STORE_B_ID: ${{ secrets.RLS_STORE_B_ID }}

@@ -55,10 +55,12 @@ export default defineConfig({
   outputDir: './test-results',
 
   /* Local web server */
-  webServer: {
-    command: 'pnpm dev',
-    url: 'http://localhost:3001',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000,
-  },
+  webServer: process.env.PLAYWRIGHT_SKIP_SERVER
+    ? undefined
+    : {
+        command: 'pnpm dev',
+        url: 'http://localhost:3001',
+        reuseExistingServer: !process.env.CI,
+        timeout: 120 * 1000,
+      },
 })

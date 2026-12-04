@@ -20,6 +20,13 @@ export type UserSession = {
  */
 export async function getUserSessions(): Promise<UserSession[]> {
   const supabase = await createServerSupabaseClient()
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser()
+
+  if (userError || !user) return []
+
   const { data, error } = await supabase.rpc('list_user_sessions')
 
   if (error) throw error
@@ -52,6 +59,13 @@ export async function getMfaFactors(): Promise<MfaFactor[]> {
  */
 export async function getHasPassword(): Promise<boolean> {
   const supabase = await createServerSupabaseClient()
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser()
+
+  if (userError || !user) return false
+
   const { data, error } = await supabase.rpc('has_password')
 
   if (error) throw error

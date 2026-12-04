@@ -296,12 +296,24 @@ export async function updatePasswordAction(
 
 // -------------------------------------------------------------- sessions --
 
+async function getAuthenticatedSessionClient() {
+  const supabase = await createServerSupabaseClient()
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser()
+
+  if (error || !user) return null
+  return { supabase, user }
+}
+
 export async function revokeSessionAction(
   _previous: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const user = await getSession()
-  if (!user) return { status: 'error', message: 'Your session has expired. Sign in again.' }
+  const authenticated = await getAuthenticatedSessionClient()
+  if (!authenticated) return { status: 'error', message: 'Your session has expired. Sign in again.' }
+  const { supabase, user } = authenticated
 
   const sessionId = readString(formData, 'sessionId', {
     label: 'Session',
@@ -312,7 +324,6 @@ export async function revokeSessionAction(
   if (sessionId.status === 'error') return { status: 'error', message: sessionId.error }
 
   try {
-    const supabase = await createServerSupabaseClient()
     const { data, error } = await supabase.rpc('revoke_user_session', {
       p_session_id: sessionId.value,
     })
@@ -346,11 +357,11 @@ export async function signOutOtherSessionsAction(
   _previous: ActionState,
   _formData: FormData
 ): Promise<ActionState> {
-  const user = await getSession()
-  if (!user) return { status: 'error', message: 'Your session has expired. Sign in again.' }
+  const authenticated = await getAuthenticatedSessionClient()
+  if (!authenticated) return { status: 'error', message: 'Your session has expired. Sign in again.' }
+  const { supabase, user } = authenticated
 
   try {
-    const supabase = await createServerSupabaseClient()
     const { data, error } = await supabase.rpc('revoke_other_user_sessions')
 
     if (error) {
