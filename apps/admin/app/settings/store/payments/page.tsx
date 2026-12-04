@@ -11,6 +11,7 @@ import { SettingsForm } from '@/components/settings/SettingsForm'
 import { saveStorePaymentsAction } from '@/lib/settings/actions'
 import { getStorePayments } from '@/lib/settings/data'
 import { canEditSettings, getCaller } from '@/lib/settings/authorize'
+import { getCallerStore } from '@/lib/permissions/server'
 
 export const metadata: Metadata = { title: 'Store · Payments' }
 
@@ -25,7 +26,10 @@ export default async function StorePaymentsSettingsPage() {
   const session = await getSession()
   if (!session) redirect('/login')
 
-  const [settings, caller] = await Promise.all([getStorePayments(), getCaller()])
+  // Tenant identity is explicit (Phase 33 A3): reads are scoped to the
+  // caller's verified store and fail closed when it cannot be resolved.
+  const [caller, store] = await Promise.all([getCaller(), getCallerStore()])
+  const settings = await getStorePayments(store?.storeId ?? null)
   const readOnly = !canEditSettings(caller?.role)
 
   return (

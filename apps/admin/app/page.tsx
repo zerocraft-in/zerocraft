@@ -4,10 +4,32 @@ import { getSession } from '@zerocraft/auth-core'
 import { createPlatformAdminClient } from '@zerocraft/database/platform'
 import { createCommerceAdminClient } from '@zerocraft/database/commerce'
 import { WorkspacePicker } from '../components/workspace/WorkspacePicker'
+import { isMockMode } from '@/lib/mock/is-mock-mode'
+import { MOCK_CLIENTS, MOCK_PRODUCTS, MOCK_ORDERS, MOCK_STORE_CUSTOMERS } from '@/lib/mock/fixtures'
+import { getMockSession } from '@/lib/mock/session'
 
 export const metadata: Metadata = { title: 'Workspaces' }
 
 export default async function WorkspacesPage() {
+  if (isMockMode()) {
+    const session = getMockSession()
+    return (
+      <WorkspacePicker
+        email={session.user.email}
+        studio={{
+          clients: MOCK_CLIENTS.length,
+          invoices: 2,
+          posts: 2,
+        }}
+        store={{
+          products: MOCK_PRODUCTS.length,
+          orders: MOCK_ORDERS.length,
+          customers: MOCK_STORE_CUSTOMERS.length,
+        }}
+      />
+    )
+  }
+
   const session = await getSession()
   if (!session) redirect('/login')
 

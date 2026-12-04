@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import type { User } from '@supabase/supabase-js'
 import { createServerSupabaseClient, signOut as supabaseSignOut } from '@zerocraft/auth-core'
+import { isMockMode } from '@/lib/mock/is-mock-mode'
+import { mockSignInWithEmail, mockVerifyOtp } from '@/lib/mock/auth-actions'
 
 export type SignInWithEmailResult =
   | { type: 'magic_link' | 'otp'; error?: undefined }
@@ -50,8 +52,15 @@ function normaliseEmail(email: string) {
  *
  * New users  -> magic link (account is created on click).
  * Known users -> 6-digit one-time code.
+ *
+ * When local mock mode is active, returns a mock result without contacting
+ * Supabase or the Production database.
  */
 export async function signInWithEmail(email: string): Promise<SignInWithEmailResult> {
+  if (isMockMode()) {
+    return mockSignInWithEmail(email)
+  }
+
   const address = normaliseEmail(email)
 
   if (!address || !address.includes('@')) {
@@ -99,8 +108,17 @@ export async function signInWithEmail(email: string): Promise<SignInWithEmailRes
   }
 }
 
-/** Verifies the 6-digit one-time code sent to an existing user. */
+/**
+ * Verifies the 6-digit one-time code sent to an existing user.
+ *
+ * When local mock mode is active, returns a mock result without contacting
+ * Supabase.
+ */
 export async function verifyOtp(email: string, token: string): Promise<VerifyOtpResult> {
+  if (isMockMode()) {
+    return mockVerifyOtp(email, token)
+  }
+
   const address = normaliseEmail(email)
   const code = token.trim()
 

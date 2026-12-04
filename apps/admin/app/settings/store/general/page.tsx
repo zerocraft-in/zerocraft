@@ -12,6 +12,7 @@ import { SettingsForm } from '@/components/settings/SettingsForm'
 import { saveStoreGeneralAction } from '@/lib/settings/actions'
 import { getStoreGeneral } from '@/lib/settings/data'
 import { canEditSettings, getCaller } from '@/lib/settings/authorize'
+import { getCallerStore } from '@/lib/permissions/server'
 import { CURRENCIES, LOCALES, TIMEZONES } from '@/lib/settings/options'
 
 export const metadata: Metadata = { title: 'Store · General' }
@@ -20,7 +21,11 @@ export default async function StoreGeneralSettingsPage() {
   const session = await getSession()
   if (!session) redirect('/login')
 
-  const [settings, caller] = await Promise.all([getStoreGeneral(), getCaller()])
+  // Tenant identity is explicit (Phase 33 A3): reads are scoped to the
+  // caller's verified store and fail closed when it cannot be resolved.
+  const [caller, store] = await Promise.all([getCaller(), getCallerStore()])
+  const storeId = store?.storeId ?? null
+  const settings = await getStoreGeneral(storeId)
   const readOnly = !canEditSettings(caller?.role)
 
   return (

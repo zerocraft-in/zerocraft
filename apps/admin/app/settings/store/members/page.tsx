@@ -14,6 +14,7 @@ import {
 } from '@/lib/settings/members-actions'
 import { getStoreMembers } from '@/lib/settings/data'
 import { canEditSettings, getCaller } from '@/lib/settings/authorize'
+import { getCallerStore } from '@/lib/permissions/server'
 import { getInitials } from '@/lib/auth/initials'
 import { formatDate } from '@zerocraft/utils'
 
@@ -23,7 +24,10 @@ export default async function StoreMembersSettingsPage() {
   const session = await getSession()
   if (!session) redirect('/login')
 
-  const [members, caller] = await Promise.all([getStoreMembers(), getCaller()])
+  // Tenant identity is explicit (Phase 33 A3): reads are scoped to the
+  // caller's verified store and fail closed when it cannot be resolved.
+  const [caller, store] = await Promise.all([getCaller(), getCallerStore()])
+  const members = await getStoreMembers(store?.storeId ?? null)
   const readOnly = !canEditSettings(caller?.role)
 
   return (

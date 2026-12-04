@@ -26,6 +26,12 @@ export type Caller = {
   storeRole: Role | null
 }
 
+/** The caller's explicit store membership: which store, and what role. */
+export type CallerStore = {
+  storeId: string
+  role: Role
+}
+
 export type PermissionCheck =
   | {
       ok: true
@@ -36,6 +42,40 @@ export type PermissionCheck =
 
 const PLATFORM_ADMIN_EMAIL = process.env.PLATFORM_ADMIN_EMAIL
 
+/**
+ * The signed-in caller's explicit store membership, or null when they have
+ * none (or when it cannot be resolved unambiguously).
+ *
+ * Tenant identity must be explicit (Phase 33 A4): callers of store-scoped
+ * reads and writes resolve the store here instead of querying unscoped.
+ * `store_members.auth_user_id` is globally unique today (one store per user);
+ * `.maybeSingle()` fails closed — an error or an unexpected second row
+ * resolves to "no store", never to an arbitrary pick.
+ */
+export const getCallerStore = cache(async (): Promise<CallerStore | null> => {
+  const supabase = await createServerSupabaseClient()
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser()
+  if (error || !user) return null
+
+  try {
+    const commerce = createCommerceAdminClient()
+    const { data: member, error: memberError } = await commerce
+      .from('store_members')
+      .select('store_id, role')
+      .eq('auth_user_id', user.id)
+      .maybeSingle()
+
+    if (memberError || !member?.store_id) return null
+    return { storeId: member.store_id, role: normalizeRole(member.role) }
+  } catch {
+    // Commerce client may be unconfigured; treat as no store membership.
+    return null
+  }
+})
+
 /** The signed-in caller and their resolved workspace roles. Cached per request. */
 export const getCaller = cache(async (): Promise<Caller | null> => {
   const supabase = await createServerSupabaseClient()
@@ -45,7 +85,7 @@ export const getCaller = cache(async (): Promise<Caller | null> => {
   } = await supabase.auth.getUser()
   if (error || !user) return null
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('id, email, role')
     .eq('id', user.id)
@@ -54,12 +94,14 @@ export const getCaller = cache(async (): Promise<Caller | null> => {
   let storeRole: string | null = null
   try {
     const commerce = createCommerceAdminClient()
-    const { data: member } = await commerce
+    // Fails closed: an error (or an unexpected second row — possible only
+    // after the unapproved multi-store change) resolves to no membership.
+    const { data: member, error: memberError } = await commerce
       .from('store_members')
-      .select('role')
+      .select('store_id, role')
       .eq('auth_user_id', user.id)
       .maybeSingle()
-    storeRole = member?.role ?? null
+    if (!memberError && member?.role) storeRole = member.role
   } catch {
     // Commerce client may be unconfigured; treat as no store membership.
   }
@@ -70,7 +112,13 @@ export const getCaller = cache(async (): Promise<Caller | null> => {
   return {
     userId: user.id,
     email: user.email ?? '',
-    studioRole: isFirstOwner ? 'owner' : (profile?.role ? normalizeRole(profile.role) : null),
+    studioRole: isFirstOwner
+      ? 'owner'
+      : profileError
+        ? null
+        : profile?.role
+          ? normalizeRole(profile.role)
+          : null,
     storeRole: storeRole ? normalizeRole(storeRole) : null,
   }
 })

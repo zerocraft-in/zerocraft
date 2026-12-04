@@ -12,6 +12,7 @@ import {
 } from '@/lib/settings/members-actions'
 import { getWarehouses } from '@/lib/settings/data'
 import { canEditSettings, getCaller } from '@/lib/settings/authorize'
+import { getCallerStore } from '@/lib/permissions/server'
 
 export const metadata: Metadata = { title: 'Store · Warehouses' }
 
@@ -19,7 +20,10 @@ export default async function StoreWarehousesSettingsPage() {
   const session = await getSession()
   if (!session) redirect('/login')
 
-  const [warehouses, caller] = await Promise.all([getWarehouses(), getCaller()])
+  // Tenant identity is explicit (Phase 33 A3): reads are scoped to the
+  // caller's verified store and fail closed when it cannot be resolved.
+  const [caller, store] = await Promise.all([getCaller(), getCallerStore()])
+  const warehouses = await getWarehouses(store?.storeId ?? null)
   const readOnly = !canEditSettings(caller?.role)
 
   return (

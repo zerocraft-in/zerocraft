@@ -1,14 +1,7 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider, themeScript } from "@/components/theme/ThemeProvider";
 import { DirtyProvider } from "@/components/ui/dirty";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: { default: "Zerocraft Admin", template: "%s | Admin" },
@@ -31,7 +24,7 @@ export default function RootLayout({
         */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={inter.variable}>
+      <body>
         <ThemeProvider>
           <DirtyProvider>{children}</DirtyProvider>
         </ThemeProvider>

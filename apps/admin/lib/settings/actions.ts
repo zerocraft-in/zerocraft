@@ -103,18 +103,24 @@ export async function saveStudioGeneralAction(
 
   if (result.status === 'error') return failure(result.fieldErrors)
 
+  // Resolve the studio workspace ID on the server — never trust client input.
+  const studioWorkspaceId = await getWorkspaceIdBySlug('studio')
+  if (!studioWorkspaceId) {
+    return { status: 'error', message: 'Studio workspace not found.' }
+  }
+
   try {
     await writePlatformSetting(
       SETTINGS_KEYS.studioGeneral,
       result.values,
-      auth.caller.userId
+      auth.caller.userId,
+      studioWorkspaceId
     )
   } catch (error) {
     return { status: 'error', message: messageFrom(error, 'Could not save the settings.') }
   }
 
   revalidatePath('/settings/studio/general')
-  const studioWorkspaceId = await getWorkspaceIdBySlug('studio')
   void auditLog({
     workspaceId: studioWorkspaceId,
     actorId: auth.caller.userId,
@@ -152,18 +158,24 @@ export async function saveStudioBrandingAction(
 
   if (result.status === 'error') return failure(result.fieldErrors)
 
+  // Resolve the studio workspace ID on the server — never trust client input.
+  const studioWorkspaceId = await getWorkspaceIdBySlug('studio')
+  if (!studioWorkspaceId) {
+    return { status: 'error', message: 'Studio workspace not found.' }
+  }
+
   try {
     await writePlatformSetting(
       SETTINGS_KEYS.studioBranding,
       result.values,
-      auth.caller.userId
+      auth.caller.userId,
+      studioWorkspaceId
     )
   } catch (error) {
     return { status: 'error', message: messageFrom(error, 'Could not save the branding.') }
   }
 
   revalidatePath('/settings/studio/branding')
-  const studioWorkspaceId = await getWorkspaceIdBySlug('studio')
   void auditLog({
     workspaceId: studioWorkspaceId,
     actorId: auth.caller.userId,
@@ -203,18 +215,24 @@ export async function saveStudioIntegrationsAction(
 
   if (result.status === 'error') return failure(result.fieldErrors)
 
+  // Resolve the studio workspace ID on the server — never trust client input.
+  const studioWorkspaceId = await getWorkspaceIdBySlug('studio')
+  if (!studioWorkspaceId) {
+    return { status: 'error', message: 'Studio workspace not found.' }
+  }
+
   try {
     await writePlatformSetting(
       SETTINGS_KEYS.studioIntegrations,
       result.values,
-      auth.caller.userId
+      auth.caller.userId,
+      studioWorkspaceId
     )
   } catch (error) {
     return { status: 'error', message: messageFrom(error, 'Could not save the integrations.') }
   }
 
   revalidatePath('/settings/studio/integrations')
-  const studioWorkspaceId = await getWorkspaceIdBySlug('studio')
   void auditLog({
     workspaceId: studioWorkspaceId,
     actorId: auth.caller.userId,

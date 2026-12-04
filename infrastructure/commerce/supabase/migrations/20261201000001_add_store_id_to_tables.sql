@@ -1,10 +1,13 @@
 -- Commerce DB: Add store_id to workspace-owned tables (additive)
 --
--- Adds store_id column and foreign key to a new stores table. Existing rows
--- are backfilled to a single default store. Store ownership is immutable
--- after creation.
+-- Adds store_id column and foreign key to tables that currently lack
+-- store ownership. Existing rows are left NULL (unassigned) until
+-- explicitly assigned. Store ownership is immutable after creation.
 --
--- Applied AFTER 20261130000001_workspace_scoped_rls.sql.
+-- Applied AFTER 20261130000001_workspace_scoped_rls.sql. Does not modify
+-- existing data values, only adds columns and constraints.
+-- No blanket backfill: every row requires an explicit business-owner
+-- decision (PH26-D06, PH26-D07) before store_id is assigned.
 
 -- ------------------------------------------------------------------
 -- Create stores table (commerce equivalent of platform workspaces)
@@ -94,14 +97,3 @@ alter table public.payments
 
 create index if not exists payments_store_id_idx
   on public.payments(store_id);
-
--- ------------------------------------------------------------------
--- Backfill existing rows to the default store
--- ------------------------------------------------------------------
-update public.products set store_id = (select id from public.stores where slug = 'store' limit 1) where store_id is null;
-update public.orders set store_id = (select id from public.stores where slug = 'store' limit 1) where store_id is null;
-update public.store_customers set store_id = (select id from public.stores where slug = 'store' limit 1) where store_id is null;
-update public.warehouses set store_id = (select id from public.stores where slug = 'store' limit 1) where store_id is null;
-update public.store_members set store_id = (select id from public.stores where slug = 'store' limit 1) where store_id is null;
-update public.inventory_movements set store_id = (select id from public.stores where slug = 'store' limit 1) where store_id is null;
-update public.payments set store_id = (select id from public.stores where slug = 'store' limit 1) where store_id is null;

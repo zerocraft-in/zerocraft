@@ -9,6 +9,8 @@ import {
   type CountResult,
   type InvoiceResult,
 } from '@/lib/dashboard/studio-dashboard'
+import { isMockMode } from '@/lib/mock/is-mock-mode'
+import { MOCK_CLIENTS, MOCK_SUPPORT_TICKETS, MOCK_PROJECT_TEMPLATES, MOCK_ORDERS } from '@/lib/mock/fixtures'
 import {
   HandWaving,
   Lifebuoy,
@@ -37,6 +39,66 @@ function getStartOfMonth(date = new Date()) {
 }
 
 export default async function StudioDashboardPage() {
+  if (isMockMode()) {
+    const session = await getSession()
+    const access = getDashboardAccessState(session)
+    if (!access.authenticated) redirect('/login')
+
+    const stats: DashboardStat[] = [
+      { label: 'Total clients', value: String(MOCK_CLIENTS.length), icon: UsersThree },
+      { label: "This month's revenue", value: '₹0', icon: Money },
+      { label: 'Open tickets', value: String(MOCK_SUPPORT_TICKETS.length), icon: Lifebuoy },
+      { label: 'Published posts', value: String(MOCK_PROJECT_TEMPLATES.length), icon: NotePencil },
+    ]
+
+    return (
+      <div className="zc-studio-overview">
+        <div>
+          <h1 className="zc-studio-overview__greeting">
+            {getGreeting()}, {access.email}
+            <HandWaving size={20} weight="bold" className="zc-studio-overview__emoji" aria-hidden="true" />
+          </h1>
+          <p className="zc-studio-overview__lede">Mock dashboard — local development mode.</p>
+        </div>
+
+        <div className="zc-studio-overview__stats">
+          {stats.map((stat) => {
+            const StatIcon = stat.icon
+            return (
+              <div key={stat.label} className="zc-studio-overview__stat">
+                <div className="zc-studio-overview__stat-head">
+                  <p className="zc-studio-overview__stat-label">{stat.label}</p>
+                  <StatIcon
+                    size={16}
+                    weight="bold"
+                    className="zc-studio-overview__stat-icon"
+                    aria-hidden="true"
+                  />
+                </div>
+                <p className="zc-studio-overview__stat-value">{stat.value}</p>
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="zc-studio-overview__card">
+          <div aria-hidden="true" className="zc-studio-overview__card-glow" />
+          <div className="zc-studio-overview__card-body">
+            <div className="zc-studio-overview__card-header">
+              <span className="zc-studio-overview__card-avatar">
+                <Robot size={17} weight="fill" className="zc-studio-overview__card-avatar-icon" aria-hidden="true" />
+              </span>
+              <span className="zc-studio-overview__card-title">AI Daily Brief</span>
+            </div>
+            <p className="zc-studio-overview__card-description">
+              AI assistant is not enabled yet. Dashboard metrics remain available.
+            </p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   const access = getDashboardAccessState(await getSession())
   if (!access.authenticated) redirect('/login')
 

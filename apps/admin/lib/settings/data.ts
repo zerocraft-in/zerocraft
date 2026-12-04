@@ -1,6 +1,29 @@
 import { createServerSupabaseClient } from '@zerocraft/auth-core'
 import { createPlatformAdminClient } from '@zerocraft/database/platform'
 import { createCommerceAdminClient } from '@zerocraft/database/commerce'
+import { isMockMode } from '../mock/is-mock-mode'
+import {
+  MOCK_PLATFORM_SETTINGS,
+  MOCK_STORE_SETTINGS,
+  MOCK_USER,
+  MOCK_WORKSPACE,
+  MOCK_CLIENTS,
+  MOCK_STORES,
+  MOCK_PRODUCTS,
+  MOCK_ORDERS,
+  MOCK_STORE_CUSTOMERS,
+  MOCK_WAREHOUSES,
+  MOCK_STORE_MEMBERS,
+} from '../mock/fixtures'
+
+/**
+ * Returns true when the app is running in local mock mode. In mock mode,
+ * all data-access functions return deterministic fixtures without
+ * contacting Supabase.
+ */
+function mockModeActive(): boolean {
+  return isMockMode()
+}
 import {
   SETTINGS_KEYS,
   accountNotificationsKey,
@@ -26,43 +49,91 @@ import {
 } from './types'
 
 /** Reads one settings group from the platform database. */
-async function readPlatformSetting<T>(key: string, fallback: T): Promise<T> {
+async function readPlatformSetting<T>(key: string, fallback: T, workspaceId?: string | null): Promise<T> {
+  if (mockModeActive()) {
+    const value = MOCK_PLATFORM_SETTINGS[key]
+    if (value !== undefined) {
+      return { ...fallback, ...(value as Partial<T>) } as T
+    }
+    return fallback
+  }
+
   const supabase = await createServerSupabaseClient()
-  const { data } = await supabase
-    .from('app_settings')
-    .select('value')
-    .eq('key', key)
-    .maybeSingle()
+  let query = supabase.from('app_settings').select('value').eq('key', key)
+
+  if (workspaceId) {
+    query = query.eq('workspace_id', workspaceId)
+  }
+
+  const { data } = await query.maybeSingle()
 
   if (!data?.value) return fallback
   return { ...fallback, ...(data.value as Partial<T>) }
 }
 
 /** Writes one settings group to the platform database. */
-export async function writePlatformSetting(key: string, value: unknown, userId?: string) {
+export async function writePlatformSetting(key: string, value: unknown, userId?: string, workspaceId?: string | null) {
+  if (mockModeActive()) {
+    // Mock mode: accept the write but do not contact Supabase.
+    return
+  }
+
   const supabase = await createServerSupabaseClient()
+
+  // Fail closed on cross-workspace overwrite (Phase 33 A2): app_settings is
+  // keyed by `key` alone (PRIMARY KEY (key)); the composite
+  // (workspace_id, key) design is an unapproved owner decision (P38-D16).
+  // Until then, refuse to reassign a row that already belongs to a different
+  // workspace instead of silently overwriting it through the `key` conflict
+  // target. A row with NULL workspace_id (quarantined) may be claimed by the
+  // first verified workspace write.
+  if (workspaceId) {
+    const { data: existing } = await supabase
+      .from('app_settings')
+      .select('workspace_id')
+      .eq('key', key)
+      .maybeSingle()
+
+    if (existing?.workspace_id && existing.workspace_id !== workspaceId) {
+      throw new Error(`Setting "${key}" already belongs to another workspace.`)
+    }
+  }
+
+  // onConflict: 'key' matches the actual schema (PRIMARY KEY (key)) in both
+  // documented environments and in the repository chain — the composite key
+  // change is intentionally NOT assumed here (P38-D16 unresolved).
   const { error } = await supabase
     .from('app_settings')
-    .upsert({ key, value, updated_by: userId ?? null }, { onConflict: 'key' })
+    .upsert({ key, value, updated_by: userId ?? null, workspace_id: workspaceId ?? null }, { onConflict: 'key' })
 
   if (error) throw error
 }
 
 /** Reads one settings group from the commerce database.
  *
- * @param storeId - When provided, only rows belonging to this store are
- *   considered. When null, any row matching the key is returned (legacy
- *   behavior, not recommended for store-scoped reads).
+ * Tenant identity is explicit (Phase 33 A3): a store-scoped read requires a
+ * verified storeId. When storeId is null the read fails closed and returns
+ * the defaults — quarantined (NULL store_id) rows are never exposed through
+ * an unscoped service-role query.
  */
 async function readStoreSetting<T>(key: string, fallback: T, storeId?: string | null): Promise<T> {
-  const commerce = createCommerceAdminClient()
-  let query = commerce.from('app_settings').select('value').eq('key', key)
-
-  if (storeId) {
-    query = query.eq('store_id', storeId)
+  if (mockModeActive()) {
+    const value = MOCK_STORE_SETTINGS[key]
+    if (value !== undefined) {
+      return { ...fallback, ...(value as Partial<T>) } as T
+    }
+    return fallback
   }
 
-  const { data } = await query.maybeSingle()
+  if (!storeId) return fallback
+
+  const commerce = createCommerceAdminClient()
+  const { data } = await commerce
+    .from('app_settings')
+    .select('value')
+    .eq('key', key)
+    .eq('store_id', storeId)
+    .maybeSingle()
 
   if (!data?.value) return fallback
   return { ...fallback, ...(data.value as Partial<T>) }
@@ -78,6 +149,9 @@ async function readStoreSetting<T>(key: string, fallback: T, storeId?: string | 
  * @param storeId - The store that owns this settings row. Required for
  *   store-scoped writes. When null, the row is written without store
  *   scoping (legacy behavior, not recommended).
+ *
+ * When local mock mode is active, accepts the write but does not contact
+ * Supabase.
  */
 export async function writeStoreSetting(
   key: string,
@@ -85,7 +159,35 @@ export async function writeStoreSetting(
   userId?: string,
   storeId?: string | null
 ) {
+  if (mockModeActive()) {
+    // Mock mode: accept the write but do not contact Supabase.
+    return
+  }
+
   const commerce = createCommerceAdminClient()
+
+  // Fail closed on cross-store overwrite (Phase 33 A2): app_settings is
+  // keyed by `key` alone (PRIMARY KEY (key)); the composite (store_id, key)
+  // design is an unapproved owner decision (P38-D16). Until then, refuse to
+  // reassign a row that already belongs to a different store instead of
+  // silently overwriting it through the `key` conflict target. A row with
+  // NULL store_id (quarantined) may be claimed by the first verified store
+  // write.
+  if (storeId) {
+    const { data: existing } = await commerce
+      .from('app_settings')
+      .select('store_id')
+      .eq('key', key)
+      .maybeSingle()
+
+    if (existing?.store_id && existing.store_id !== storeId) {
+      throw new Error(`Setting "${key}" already belongs to another store.`)
+    }
+  }
+
+  // onConflict: 'key' matches the actual schema (PRIMARY KEY (key)) in both
+  // documented environments and in the repository chain — the composite key
+  // change is intentionally NOT assumed here (P38-D16 unresolved).
   const { error } = await commerce
     .from('app_settings')
     .upsert(
@@ -126,8 +228,18 @@ export async function getStudioIntegrations() {
  * studio workspace); per-workspace scoping is enforced by workspace_members.
  *
  * Supports pagination via limit and offset.
+ *
+ * When local mock mode is active, returns mock profiles without contacting
+ * Supabase.
  */
 export async function getStudioMembers(options?: { limit?: number; offset?: number }) {
+  if (mockModeActive()) {
+    let results = [MOCK_USER]
+    if (options?.limit) results = results.slice(0, options.limit)
+    if (options?.offset) results = results.slice(options.offset, options.offset + (options.limit || 50))
+    return results
+  }
+
   const platform = createPlatformAdminClient()
   let query = platform
     .from('profiles')
@@ -145,6 +257,10 @@ export async function getStudioMembers(options?: { limit?: number; offset?: numb
 
 /** The signed-in user's own profile row. */
 export async function getCurrentProfile(userId: string) {
+  if (mockModeActive()) {
+    return userId === MOCK_USER.id ? { ...MOCK_USER } : null
+  }
+
   const platform = createPlatformAdminClient()
   const { data, error } = await platform
     .from('profiles')
@@ -159,6 +275,10 @@ export async function getCurrentProfile(userId: string) {
 // ------------------------------------------------------------ notifications --
 
 export async function getNotificationPreferences(userId: string) {
+  if (mockModeActive()) {
+    return defaultNotificationPreferences
+  }
+
   return readPlatformSetting<NotificationPreferences>(
     accountNotificationsKey(userId),
     defaultNotificationPreferences
@@ -220,6 +340,18 @@ export async function getWarehouses(
   storeId?: string | null,
   options?: { limit?: number; offset?: number }
 ): Promise<Warehouse[]> {
+  if (mockModeActive()) {
+    let results = [...MOCK_WAREHOUSES]
+    if (storeId) results = results.filter((w) => w.store_id === storeId)
+    if (options?.limit) results = results.slice(0, options.limit)
+    if (options?.offset) results = results.slice(options.offset, options.offset + (options.limit || 50) - 1)
+    return results as unknown as Warehouse[]
+  }
+
+  // Fail closed without explicit tenant identity (Phase 33 A3): an unscoped
+  // service-role read would return every store's rows.
+  if (!storeId) return []
+
   const commerce = createCommerceAdminClient()
   let query = commerce
     .from('warehouses')
@@ -244,6 +376,18 @@ export async function getStoreMembers(
   storeId?: string | null,
   options?: { limit?: number; offset?: number }
 ) {
+  if (mockModeActive()) {
+    let results = [...MOCK_STORE_MEMBERS]
+    if (storeId) results = results.filter((m) => m.store_id === storeId)
+    if (options?.limit) results = results.slice(0, options.limit)
+    if (options?.offset) results = results.slice(options.offset, options.offset + (options.limit || 50) - 1)
+    return results
+  }
+
+  // Fail closed without explicit tenant identity (Phase 33 A3): an unscoped
+  // service-role read would return every store's members.
+  if (!storeId) return []
+
   const commerce = createCommerceAdminClient()
   let query = commerce
     .from('store_members')
@@ -269,6 +413,18 @@ export async function getLowStockProducts(
   storeId?: string | null,
   options?: { limit?: number; offset?: number }
 ) {
+  if (mockModeActive()) {
+    let results = [...MOCK_PRODUCTS].filter((p) => p.stock_quantity <= threshold)
+    if (storeId) results = results.filter(() => true) // mock products don't have store_id
+    if (options?.limit) results = results.slice(0, options.limit)
+    if (options?.offset) results = results.slice(options.offset, options.offset + (options.limit || 50) - 1)
+    return results
+  }
+
+  // Fail closed without explicit tenant identity (Phase 33 A3): an unscoped
+  // service-role read would return every store's products.
+  if (!storeId) return []
+
   const commerce = createCommerceAdminClient()
   let query = commerce
     .from('products')
@@ -292,6 +448,10 @@ export async function getLowStockProducts(
 
 /** Looks up a workspace ID by its slug. Used for audit logging. */
 export async function getWorkspaceIdBySlug(slug: string): Promise<string | null> {
+  if (mockModeActive()) {
+    return slug === MOCK_WORKSPACE.slug ? MOCK_WORKSPACE.id : null
+  }
+
   const platform = createPlatformAdminClient()
   const { data, error } = await platform
     .from('workspaces')

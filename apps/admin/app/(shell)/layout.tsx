@@ -15,10 +15,10 @@ export default async function ShellLayout({
 }: {
   children: ReactNode;
 }) {
-  const session = await getSession();
-  if (!session) redirect("/login");
+  const session = await getSession()
+  if (!session) redirect("/login")
 
-  const email = session.email ?? "";
+  const email = session.email ?? ""
 
-  return <ShellChrome email={email}>{children}</ShellChrome>;
+  return <ShellChrome email={email}>{children}</ShellChrome>
 }

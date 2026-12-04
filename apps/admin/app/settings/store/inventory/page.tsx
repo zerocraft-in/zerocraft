@@ -11,6 +11,7 @@ import { SettingsForm } from '@/components/settings/SettingsForm'
 import { saveStoreInventoryAction } from '@/lib/settings/actions'
 import { getLowStockProducts, getStoreInventory } from '@/lib/settings/data'
 import { canEditSettings, getCaller } from '@/lib/settings/authorize'
+import { getCallerStore } from '@/lib/permissions/server'
 
 export const metadata: Metadata = { title: 'Store · Inventory' }
 
@@ -18,10 +19,14 @@ export default async function StoreInventorySettingsPage() {
   const session = await getSession()
   if (!session) redirect('/login')
 
-  const [settings, caller] = await Promise.all([getStoreInventory(), getCaller()])
+  // Tenant identity is explicit (Phase 33 A3): reads are scoped to the
+  // caller's verified store and fail closed when it cannot be resolved.
+  const [caller, store] = await Promise.all([getCaller(), getCallerStore()])
+  const storeId = store?.storeId ?? null
+  const settings = await getStoreInventory(storeId)
   const readOnly = !canEditSettings(caller?.role)
 
-  const lowStock = await getLowStockProducts(settings.lowStockThreshold).catch(() => [])
+  const lowStock = await getLowStockProducts(settings.lowStockThreshold, storeId).catch(() => [])
 
   return (
     <>

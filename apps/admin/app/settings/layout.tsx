@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 /**
  * The settings layout.
  *
- * One layout for every settings route — account settings and both
- * workspaces — so there is never a second, conflicting shell.
+ * One layout for every settings route - account settings and both
+ * workspaces - so there is never a second, conflicting shell.
  */
 export default async function SettingsLayout({
   children,

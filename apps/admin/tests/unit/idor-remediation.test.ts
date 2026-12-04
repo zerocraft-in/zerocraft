@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // ---------------------------------------------------------------------------
-// Mocks so tests run without a live database or Next.js request context.
+// Mocks for Phase 21 IDOR remediation tests
 // ---------------------------------------------------------------------------
 
 vi.mock('next/cache', () => ({
@@ -21,15 +21,51 @@ vi.mock('@zerocraft/database/commerce', () => ({
   createCommerceAdminClient: vi.fn(),
 }))
 
-vi.mock('@/lib/settings/data', () => ({
-  getWorkspaceIdBySlug: vi.fn().mockResolvedValue('studio-workspace-id'),
-}))
-
+// Mock the authorize module so requireStoreSettings/requireStudioSettings are vi.fn()
 vi.mock('@/lib/settings/authorize', () => ({
   requireStoreSettings: vi.fn(),
   requireStudioSettings: vi.fn(),
+  requireSettings: vi.fn(),
+  getCaller: vi.fn(),
+  getSettingsCaller: vi.fn(),
+  requireWorkspaceAccess: vi.fn(),
+  requireSystemAdmin: vi.fn(),
+  canEditSettings: vi.fn(),
 }))
 
+// Mock the data module so writePlatformSetting/writeStoreSetting/getWorkspaceIdBySlug are vi.fn()
+vi.mock('@/lib/settings/data', () => ({
+  writePlatformSetting: vi.fn(),
+  writeStoreSetting: vi.fn(),
+  getWorkspaceIdBySlug: vi.fn(),
+}))
+
+// Mock the members-actions module — keep real action functions, override verification helpers
+vi.mock('@/lib/settings/members-actions', async (importOriginal) => {
+  const actual = await importOriginal() as any
+  return {
+    ...actual,
+    verifyCallerStoreMembership: vi.fn(),
+    verifyCallerWorkspaceMembership: vi.fn(),
+  }
+})
+
+// Mock permissions for blog actions
+vi.mock('@/lib/permissions/server', () => ({
+  requirePermission: vi.fn(),
+  requireWorkspaceAccess: vi.fn(),
+  getCaller: vi.fn(),
+  getUserPermissions: vi.fn(),
+  requirePermissionOrThrow: vi.fn(),
+}))
+
+// Mock audit log — use real implementation so tests can verify insert calls
+vi.mock('@/lib/audit-log', async (importOriginal) => {
+  const actual = await importOriginal() as Record<string, unknown>
+  return { ...actual }
+})
+
+// Mock auth admin client
 vi.mock('@/lib/auth/admin-client', () => ({
   createAuthAdminClient: vi.fn(),
 }))
@@ -46,6 +82,7 @@ function createMockClient() {
     maybeSingle: vi.fn(),
     update: vi.fn(function (this: any) { return this }),
     insert: vi.fn(function (this: any) { return this }),
+    upsert: vi.fn(function (this: any) { return this }),
     delete: vi.fn(function (this: any) { return this }),
     order: vi.fn(function (this: any) { return this }),
     limit: vi.fn(function (this: any) { return this }),
@@ -71,6 +108,7 @@ import { getWorkspaceIdBySlug } from '@/lib/settings/data'
 import {
   requireStoreSettings,
   requireStudioSettings,
+  requireSettings,
 } from '@/lib/settings/authorize'
 
 vi.mocked(createPlatformAdminClient).mockReturnValue(platformClientMock as any)
@@ -100,6 +138,8 @@ import {
   updateWarehouseAction,
   setDefaultWarehouseAction,
   deleteWarehouseAction,
+  verifyCallerStoreMembership,
+  verifyCallerWorkspaceMembership,
 } from '@/lib/settings/members-actions'
 import {
   updateBlogAction,
@@ -118,6 +158,21 @@ function formData(entries: Record<string, string>) {
   const fd = new FormData()
   for (const [k, v] of Object.entries(entries)) fd.set(k, v)
   return fd
+}
+
+function mockStudioCaller() {
+  vi.mocked(requireSettings).mockResolvedValue({
+    status: 'ok',
+    caller: { userId: 'user-1', email: 'user@studio.com', role: 'owner' },
+  } as any)
+  vi.mocked(getWorkspaceIdBySlug).mockResolvedValue('studio-ws-id')
+}
+
+function mockStoreCaller() {
+  vi.mocked(requireSettings).mockResolvedValue({
+    status: 'ok',
+    caller: { userId: 'user-1', email: 'user@store-a.com', role: 'owner' },
+  } as any)
 }
 
 // ---------------------------------------------------------------------------
@@ -225,7 +280,6 @@ describe('Phase 17.2 IDOR Remediation — Store Members', () => {
         data: { id: 'last-owner', store_id: 'store-a-id', role: 'owner', auth_user_id: 'last-owner-user' },
         error: null,
       })
-    // countStoreOwners -> count query returns 1 owner
     commerceClientMock.select.mockReturnValueOnce({ ...commerceClientMock, count: 1 })
     commerceClientMock.rpc.mockResolvedValue({
       error: { message: 'This is the only owner. Give someone else owner access first.' },
@@ -336,7 +390,6 @@ describe('Phase 17.2 IDOR Remediation — Warehouses', () => {
     } as any)
 
     commerceClientMock.from.mockReturnValue(commerceClientMock)
-    // select returns count mock when called with { count: 'exact', head: true }
     commerceClientMock.select.mockImplementation((...args: any[]) => {
       if (args[1]?.['count'] === 'exact') {
         const countMock = { ...commerceClientMock, count: 2 }
@@ -414,6 +467,12 @@ describe('Phase 17.2 IDOR Remediation — Blog Posts', () => {
     vi.clearAllMocks()
     vi.mocked(createPlatformAdminClient).mockReturnValue(platformClientMock as any)
     vi.mocked(createServerSupabaseClient).mockResolvedValue(supabaseMock as any)
+    vi.mocked(requirePermission).mockResolvedValue({
+      ok: true,
+      caller: { userId: 'auth-user-1', email: 'user@example.com', studioRole: 'owner', storeRole: null },
+      permissions: { studio: [], store: [] },
+    } as any)
+    vi.mocked(getWorkspaceIdBySlug).mockResolvedValue('studio-workspace-id')
     supabaseMock.auth.getUser.mockResolvedValue({
       data: { user: { id: 'auth-user-1', email: 'user@example.com' } },
       error: null,
@@ -662,5 +721,343 @@ describe('Phase 17.2 IDOR Remediation — Authorization helpers', () => {
     expect(hasPermission('staff', 'studio.settings.write')).toBe(false)
     expect(hasPermission('manager', 'studio.settings.write')).toBe(false)
     expect(hasPermission('owner', 'studio.settings.write')).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Phase 18.0 — New IDOR prevention tests (added on top of restored coverage)
+// ---------------------------------------------------------------------------
+
+import {
+  saveStudioGeneralAction,
+  saveStudioBrandingAction,
+  saveStudioIntegrationsAction,
+  saveStoreGeneralAction,
+  saveStoreIntegrationsAction,
+} from '@/lib/settings/actions'
+import { writePlatformSetting, writeStoreSetting } from '@/lib/settings/data'
+import { requirePermission } from '@/lib/permissions/server'
+
+describe('Phase 18.0 IDOR Prevention — Studio Settings Authorization', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(createPlatformAdminClient).mockReturnValue(platformClientMock as any)
+    mockStudioCaller()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('saveStudioGeneralAction resolves studio workspace ID and passes it to writePlatformSetting', async () => {
+    const result = await saveStudioGeneralAction(
+      {} as ActionState,
+      formData({
+        name: 'My Studio',
+        tagline: 'A studio',
+        description: '',
+        businessEmail: '',
+        phone: '',
+        website: '',
+        address: '',
+        timezone: 'Asia/Kolkata',
+        currency: 'INR',
+        fiscalYearStartMonth: 'April',
+      })
+    )
+
+    expect(result.status).toBe('success')
+    expect(writePlatformSetting).toHaveBeenCalledWith(
+      'studio.general',
+      expect.objectContaining({ name: 'My Studio' }),
+      'user-1',
+      'studio-ws-id'
+    )
+  })
+
+  it('saveStudioGeneralAction rejects when studio workspace not found', async () => {
+    vi.mocked(getWorkspaceIdBySlug).mockResolvedValue(null)
+
+    const result = await saveStudioGeneralAction(
+      {} as ActionState,
+      formData({
+        name: 'My Studio',
+        tagline: '',
+        description: '',
+        businessEmail: '',
+        phone: '',
+        website: '',
+        address: '',
+        timezone: 'Asia/Kolkata',
+        currency: 'INR',
+        fiscalYearStartMonth: 'April',
+      })
+    )
+
+    expect(result.status).toBe('error')
+    expect(result.message).toBe('Studio workspace not found.')
+  })
+
+  it('saveStudioBrandingAction passes studio workspace ID', async () => {
+    const result = await saveStudioBrandingAction(
+      {} as ActionState,
+      formData({
+        wordmark: 'ZC',
+        logoUrl: '',
+        primaryColor: '#5B4BE0',
+        accentColor: '#E2542C',
+      })
+    )
+
+    expect(result.status).toBe('success')
+    expect(writePlatformSetting).toHaveBeenCalledWith(
+      'studio.branding',
+      expect.objectContaining({ wordmark: 'ZC' }),
+      'user-1',
+      'studio-ws-id'
+    )
+  })
+
+  it('saveStudioIntegrationsAction passes studio workspace ID', async () => {
+    const result = await saveStudioIntegrationsAction(
+      {} as ActionState,
+      formData({
+        ga4MeasurementId: 'G-XXXXXXX',
+        metaPixelId: '123456789',
+        whatsappPhoneNumberId: '1234567890',
+        razorpayKeyId: 'rzp_live_123',
+      })
+    )
+
+    expect(result.status).toBe('success')
+    expect(writePlatformSetting).toHaveBeenCalledWith(
+      'studio.integrations',
+      expect.objectContaining({ razorpayKeyId: 'rzp_live_123' }),
+      'user-1',
+      'studio-ws-id'
+    )
+  })
+})
+
+describe('Phase 18.0 IDOR Prevention — Store Settings Authorization', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(createCommerceAdminClient).mockReturnValue(commerceClientMock as any)
+    mockStoreCaller()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('saveStoreGeneralAction rejects caller not in target store', async () => {
+    vi.mocked(verifyCallerStoreMembership).mockResolvedValue(null)
+
+    const result = await saveStoreGeneralAction(
+      {} as ActionState,
+      formData({
+        storeId: 'store-b-id',
+        name: 'Hacked Store',
+        description: '',
+        supportEmail: '',
+        supportPhone: '',
+        address: '',
+        currency: 'INR',
+        timezone: 'Asia/Kolkata',
+        locale: 'en-IN',
+        region: 'India',
+      })
+    )
+
+    expect(result.status).toBe('error')
+    expect(result.message).toBe('You are not a member of that store.')
+  })
+
+  it('saveStoreIntegrationsAction passes caller store ID to writeStoreSetting', async () => {
+    vi.mocked(verifyCallerStoreMembership).mockResolvedValue({
+      storeId: 'store-a-id',
+      callerRole: 'owner',
+    } as any)
+    vi.mocked(getWorkspaceIdBySlug).mockResolvedValue('store-ws-id')
+
+    const result = await saveStoreIntegrationsAction(
+      {} as ActionState,
+      formData({
+        storeId: 'store-a-id',
+        razorpayKeyId: 'rzp_live_123',
+        stripePublishableKey: 'pk_live_123',
+        whatsappPhoneNumberId: '1234567890',
+      })
+    )
+
+    expect(result.status).toBe('success')
+    expect(writeStoreSetting).toHaveBeenCalledWith(
+      'store.integrations',
+      expect.objectContaining({ razorpayKeyId: 'rzp_live_123' }),
+      'user-1',
+      'store-a-id'
+    )
+  })
+})
+
+describe('Phase 18.0 IDOR Prevention — Studio Member Role Update via RPC', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(createPlatformAdminClient).mockReturnValue(platformClientMock as any)
+    vi.mocked(requireStudioSettings).mockResolvedValue({
+      status: 'ok',
+      caller: { userId: 'user-1', email: 'user@studio.com', role: 'owner' },
+    } as any)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('updateStudioMemberRoleAction calls set_studio_member_role_atomic RPC with validated params', async () => {
+    vi.mocked(verifyCallerWorkspaceMembership).mockResolvedValue({
+      workspaceId: 'studio-ws-id',
+      callerRole: 'owner',
+    } as any)
+
+    platformClientMock.from.mockReturnValue(platformClientMock)
+    platformClientMock.select.mockReturnValue(platformClientMock)
+    platformClientMock.eq.mockReturnValue(platformClientMock)
+    platformClientMock.maybeSingle
+      .mockResolvedValueOnce({ data: { workspace_id: 'studio-ws-id', role: 'owner' }, error: null })
+      .mockResolvedValueOnce({ data: { id: 'wm-1', profile_id: 'user-2', role: 'owner', workspace_id: 'studio-ws-id' }, error: null })
+    platformClientMock.rpc.mockResolvedValue({ error: null })
+
+    const result = await updateStudioMemberRoleAction(
+      {} as ActionState,
+      formData({
+        userId: 'user-2',
+        role: 'admin',
+        workspaceId: 'studio-ws-id',
+      })
+    )
+
+    expect(result.status).toBe('success')
+    expect(platformClientMock.rpc).toHaveBeenCalledWith('set_studio_member_role_atomic', {
+      p_caller_id: 'user-1',
+      p_target_profile_id: 'user-2',
+      p_workspace_id: 'studio-ws-id',
+      p_new_role: 'admin',
+    })
+  })
+
+  it('updateStudioMemberRoleAction rejects when caller not in target workspace', async () => {
+    vi.mocked(verifyCallerWorkspaceMembership).mockResolvedValue(null)
+
+    platformClientMock.from.mockReturnValue(platformClientMock)
+    platformClientMock.select.mockReturnValue(platformClientMock)
+    platformClientMock.eq.mockReturnValue(platformClientMock)
+    platformClientMock.maybeSingle.mockResolvedValue({ data: null, error: null })
+
+    const result = await updateStudioMemberRoleAction(
+      {} as ActionState,
+      formData({
+        userId: 'user-2',
+        role: 'admin',
+        workspaceId: 'studio-ws-id',
+      })
+    )
+
+    expect(result.status).toBe('error')
+    expect(result.message).toBe('You are not a member of that workspace.')
+  })
+})
+
+describe('Phase 18.0 IDOR Prevention — Remove Studio Member via RPC', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(createPlatformAdminClient).mockReturnValue(platformClientMock as any)
+    vi.mocked(requireStudioSettings).mockResolvedValue({
+      status: 'ok',
+      caller: { userId: 'user-1', email: 'user@studio.com', role: 'owner' },
+    } as any)
+    vi.mocked(createAuthAdminClient).mockReturnValue({
+      auth: { admin: { deleteUser: vi.fn().mockResolvedValue({ error: null }) } },
+    } as any)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('removeStudioMemberAction calls remove_studio_member_atomic RPC', async () => {
+    vi.mocked(verifyCallerWorkspaceMembership).mockResolvedValue({
+      workspaceId: 'studio-ws-id',
+      callerRole: 'owner',
+    } as any)
+
+    platformClientMock.from.mockReturnValue(platformClientMock)
+    platformClientMock.select.mockReturnValue(platformClientMock)
+    platformClientMock.eq.mockReturnValue(platformClientMock)
+    platformClientMock.maybeSingle
+      .mockResolvedValueOnce({ data: { workspace_id: 'studio-ws-id', role: 'owner' }, error: null })
+      .mockResolvedValueOnce({ data: { id: 'wm-1', profile_id: 'user-2', role: 'owner', workspace_id: 'studio-ws-id' }, error: null })
+    platformClientMock.rpc.mockResolvedValue({ error: null })
+
+    const result = await removeStudioMemberAction(
+      {} as ActionState,
+      formData({
+        userId: 'user-2',
+        workspaceId: 'studio-ws-id',
+      })
+    )
+
+    expect(result.status).toBe('success')
+    expect(platformClientMock.rpc).toHaveBeenCalledWith('remove_studio_member_atomic', {
+      p_caller_id: 'user-1',
+      p_target_profile_id: 'user-2',
+      p_workspace_id: 'studio-ws-id',
+    })
+  })
+})
+
+describe('Phase 18.0 IDOR Prevention — Blog Posts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(createPlatformAdminClient).mockReturnValue(platformClientMock as any)
+    vi.mocked(requirePermission).mockResolvedValue({
+      ok: true,
+      caller: { userId: 'auth-user-1', email: 'user@studio.com', studioRole: 'owner', storeRole: null },
+      permissions: { studio: [], store: [] },
+    } as any)
+    vi.mocked(getWorkspaceIdBySlug).mockResolvedValue('studio-ws-id')
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('updateBlogAction scopes update to studio workspace — id AND workspace_id in WHERE', async () => {
+    const updateMock = {
+      eq: vi.fn(function (this: any) { return this }),
+    }
+    platformClientMock.from.mockReturnValue(platformClientMock)
+    platformClientMock.select.mockReturnValue(platformClientMock)
+    platformClientMock.eq.mockReturnValue(platformClientMock)
+    platformClientMock.maybeSingle
+      .mockResolvedValueOnce({ data: { published_at: null, workspace_id: 'studio-ws-id' }, error: null })
+    platformClientMock.update.mockReturnValue(updateMock)
+    updateMock.eq.mockReturnValue(updateMock)
+
+    const fd = new FormData()
+    fd.set('id', 'post-1')
+    fd.set('title', 'Updated')
+    fd.set('slug', 'updated-post')
+    fd.set('content', '<p>content</p>')
+    fd.set('status', 'draft')
+
+    const result = await updateBlogAction(
+      {} as ActionState,
+      fd
+    )
+
+    expect(result.status).toBe('success')
+    expect(updateMock.eq).toHaveBeenCalledWith('id', 'post-1')
+    expect(updateMock.eq).toHaveBeenCalledWith('workspace_id', 'studio-ws-id')
   })
 })

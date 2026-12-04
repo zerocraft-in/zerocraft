@@ -13,8 +13,13 @@
 -- ------------------------------------------------------------------
 -- app_settings: correct workspace-scoped RLS policies
 -- ------------------------------------------------------------------
+drop policy if exists "Team can read workspace app settings" on public.app_settings;
+drop policy if exists "Admins can manage workspace app settings" on public.app_settings;
 drop policy if exists "Workspace members can read workspace app settings" on public.app_settings;
 drop policy if exists "Workspace admins can manage workspace app settings" on public.app_settings;
+drop policy if exists "Users can read their own notification preferences" on public.app_settings;
+drop policy if exists "Users add their own notification preferences" on public.app_settings;
+drop policy if exists "Users update their own notification preferences" on public.app_settings;
 
 create policy "Workspace members can read workspace app settings"
   on public.app_settings for select
@@ -81,4 +86,3 @@ create policy "Users update their own notification preferences"
     and key = 'account.notifications.' || auth.uid()::text
     and workspace_id is null
   );
-

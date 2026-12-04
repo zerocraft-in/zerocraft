@@ -309,7 +309,8 @@ describe('Phase 17.6 Security Gap — Cross-Workspace app_settings Access', () =
     expect(writePlatformSetting).toHaveBeenCalledWith(
       'studio.general',
       expect.objectContaining({ name: 'Studio' }),
-      'user-1'
+      'user-1',
+      'studio-ws-id'
     )
   })
 
@@ -328,7 +329,8 @@ describe('Phase 17.6 Security Gap — Cross-Workspace app_settings Access', () =
     expect(writePlatformSetting).toHaveBeenCalledWith(
       'studio.integrations',
       expect.objectContaining({ razorpayKeyId: 'rzp_live_123' }),
-      'user-1'
+      'user-1',
+      'studio-ws-id'
     )
     const callArgs = vi.mocked(writePlatformSetting).mock.calls[0]
     const metadataStr = JSON.stringify(callArgs[1])
@@ -518,7 +520,7 @@ describe('Phase 17.6 Security Gap — Ownership Mapping with NULL Records', () =
     expect(result).toBeNull()
   })
 
-  it('saveStudioGeneralAction handles NULL workspace_id gracefully', async () => {
+  it('saveStudioGeneralAction returns error when workspace_id is NULL', async () => {
     vi.mocked(requireSettings).mockResolvedValue({
       status: 'ok',
       caller: { userId: 'user-1', email: 'user@studio.com', role: 'owner' },
@@ -543,7 +545,8 @@ describe('Phase 17.6 Security Gap — Ownership Mapping with NULL Records', () =
       })
     )
 
-    expect(result.status).toBe('success')
+    expect(result.status).toBe('error')
+    expect(result.message).toBe('Studio workspace not found.')
   })
 })
 

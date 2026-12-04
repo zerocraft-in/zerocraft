@@ -9,7 +9,7 @@
 -- stores: scope select to store members
 -- ------------------------------------------------------------------
 drop policy if exists "Store members can view stores" on public.stores;
-drop policy if exists "Admins can manage stores" on public.stores;
+drop policy if exists "Store admins can manage stores" on public.stores;
 
 create policy "Store members can view their store"
   on public.stores for select
@@ -159,26 +159,15 @@ create policy "Store members can manage customers"
   );
 
 -- ------------------------------------------------------------------
--- app_settings (commerce): scope all operations to store members
+-- app_settings (Commerce): remove the legacy permissive policy only
 -- ------------------------------------------------------------------
+-- app_settings.store_id is added later by
+-- 20261203000001_add_store_id_to_commerce_app_settings.sql. Creating the
+-- store-scoped policies here would fail on a fresh replay because the column
+-- does not exist yet. The scoped policies are created by
+-- 20261203000002_commerce_app_settings_rls.sql and reconciled idempotently by
+-- 20261205000001_commerce_security_policy_reconciliation.sql.
 drop policy if exists "Store members can manage app settings" on public.app_settings;
-
-create policy "Store members can manage app settings"
-  on public.app_settings for all
-  using (
-    auth.role() = 'authenticated'
-    and exists (
-      select 1 from public.store_members sm
-      where sm.auth_user_id = auth.uid()
-    )
-  )
-  with check (
-    auth.role() = 'authenticated'
-    and exists (
-      select 1 from public.store_members sm
-      where sm.auth_user_id = auth.uid()
-    )
-  );
 
 -- ------------------------------------------------------------------
 -- warehouses: scope all operations to store members
@@ -193,113 +182,6 @@ create policy "Store members can manage warehouses"
     and exists (
       select 1 from public.store_members sm
       where sm.store_id = warehouses.store_id
-        and sm.auth_user_id = auth.uid()
-    )
-  )
-  with check (
-    store_id is not null
-    and store_id = (
-      select sm.store_id from public.store_members sm
-      where sm.auth_user_id = auth.uid()
-      limit 1
-    )
-  );
-
--- ------------------------------------------------------------------
--- store_members: restrict UPDATE/DELETE to owners/admins
--- Prevent members from escalating their own roles
--- ------------------------------------------------------------------
-drop policy if exists "Store members can manage store members" on public.store_members;
-
-create policy "Store members can view store members"
-  on public.store_members for select
-  using (
-    auth.role() = 'authenticated'
-    and exists (
-      select 1 from public.store_members sm
-      where sm.store_id = store_members.store_id
-        and sm.auth_user_id = auth.uid()
-    )
-  );
-
-create policy "Store owners/admins can manage store members"
-  on public.store_members for all
-  using (
-    auth.role() = 'authenticated'
-    and store_id is not null
-    and exists (
-      select 1 from public.store_members sm
-      where sm.store_id = store_members.store_id
-        and sm.auth_user_id = auth.uid()
-        and sm.role in ('owner', 'admin')
-    )
-  )
-  with check (
-    store_id is not null
-    and store_id = (
-      select sm.store_id from public.store_members sm
-      where sm.auth_user_id = auth.uid()
-      limit 1
-    )
-    and (
-      -- Allow owners/admins to update any member
-      exists (
-        select 1 from public.store_members sm
-        where sm.store_id = store_members.store_id
-          and sm.auth_user_id = auth.uid()
-          and sm.role in ('owner', 'admin')
-      )
-      -- Members can only update their own non-role fields
-      or (
-        auth.uid() = store_members.auth_user_id
-        and store_members.role = (
-          select sm.role from public.store_members sm
-          where sm.auth_user_id = auth.uid()
-          and sm.store_id = store_members.store_id
-          limit 1
-        )
-      )
-    )
-  );
-
--- ------------------------------------------------------------------
--- inventory_movements: scope all operations to store members
--- ------------------------------------------------------------------
-drop policy if exists "Store members can manage inventory movements" on public.inventory_movements;
-
-create policy "Store members can manage inventory movements"
-  on public.inventory_movements for all
-  using (
-    auth.role() = 'authenticated'
-    and store_id is not null
-    and exists (
-      select 1 from public.store_members sm
-      where sm.store_id = inventory_movements.store_id
-        and sm.auth_user_id = auth.uid()
-    )
-  )
-  with check (
-    store_id is not null
-    and store_id = (
-      select sm.store_id from public.store_members sm
-      where sm.auth_user_id = auth.uid()
-      limit 1
-    )
-  );
-
--- ------------------------------------------------------------------
--- payments: scope all operations to store members
--- ------------------------------------------------------------------
-drop policy if exists "Store members can manage payments" on public.payments;
-
-create policy "Store members can manage payments"
-  on public.payments for all
-  using (
-    auth.role() = 'authenticated'
-    and store_id is not null
-    and exists (
-      select 1 from public.store_members sm
-      where sm.store_id = payments.store_id
         and sm.auth_user_id = auth.uid()
     )
   )

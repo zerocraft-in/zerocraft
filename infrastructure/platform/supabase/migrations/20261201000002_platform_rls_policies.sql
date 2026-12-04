@@ -4,11 +4,8 @@
 -- UUIDs that will not match gen_random_uuid() workspace IDs. Uses workspace
 -- slug lookup instead.
 --
--- Tables updated: workspaces, profiles, workspace_members, clients,
--- blog_posts, support_tickets, project_templates, invoices, app_settings,
--- audit_logs, media.
---
 -- Applied AFTER 20261201000001_add_workspace_id_to_tables.sql.
+-- Does NOT modify existing data values; only replaces RLS policies.
 
 -- ------------------------------------------------------------------
 -- workspaces: scope select to members (use slug, not hardcoded UUID)
@@ -180,6 +177,8 @@ create policy "Studio members can manage invoices"
 -- ------------------------------------------------------------------
 drop policy if exists "Team can read workspace app settings" on public.app_settings;
 drop policy if exists "Admins can manage workspace app settings" on public.app_settings;
+drop policy if exists "Workspace members can read workspace app settings" on public.app_settings;
+drop policy if exists "Workspace admins can manage workspace app settings" on public.app_settings;
 
 create policy "Workspace members can read workspace app settings"
   on public.app_settings for select
@@ -202,7 +201,9 @@ create policy "Workspace members can read workspace app settings"
 create policy "Workspace admins can manage workspace app settings"
   on public.app_settings for all
   using (
-    exists (
+    auth.role() = 'authenticated'
+    and workspace_id is not null
+    and exists (
       select 1 from public.workspace_members wm
       join public.workspaces w on w.id = wm.workspace_id
       where wm.profile_id = auth.uid()
@@ -211,7 +212,9 @@ create policy "Workspace admins can manage workspace app settings"
     )
   )
   with check (
-    exists (
+    auth.role() = 'authenticated'
+    and workspace_id is not null
+    and exists (
       select 1 from public.workspace_members wm
       join public.workspaces w on w.id = wm.workspace_id
       where wm.profile_id = auth.uid()
@@ -220,26 +223,37 @@ create policy "Workspace admins can manage workspace app settings"
     )
   );
 
+drop policy if exists "Users add their own notification preferences" on public.app_settings;
+drop policy if exists "Users update their own notification preferences" on public.app_settings;
+
 create policy "Users add their own notification preferences"
   on public.app_settings for insert
   with check (
-    key = 'account.notifications.' || auth.uid()::text
+    auth.role() = 'authenticated'
+    and key = 'account.notifications.' || auth.uid()::text
+    and workspace_id is null
   );
 
 create policy "Users update their own notification preferences"
   on public.app_settings for update
   using (
-    key = 'account.notifications.' || auth.uid()::text
+    auth.role() = 'authenticated'
+    and key = 'account.notifications.' || auth.uid()::text
+    and workspace_id is null
   )
   with check (
-    key = 'account.notifications.' || auth.uid()::text
+    auth.role() = 'authenticated'
+    and key = 'account.notifications.' || auth.uid()::text
+    and workspace_id is null
   );
 
 -- ------------------------------------------------------------------
 -- audit_logs: enforce actor_id = auth.uid() for inserts
 -- ------------------------------------------------------------------
 drop policy if exists "Team can view audit logs" on public.audit_logs;
+drop policy if exists "Workspace members can view audit logs" on public.audit_logs;
 drop policy if exists "System can insert audit logs" on public.audit_logs;
+drop policy if exists "Authenticated users can insert their own audit logs" on public.audit_logs;
 
 create policy "Workspace members can view audit logs"
   on public.audit_logs for select
@@ -265,7 +279,11 @@ create policy "Authenticated users can insert their own audit logs"
 -- media: validate workspace_id on INSERT, add UPDATE/DELETE
 -- ------------------------------------------------------------------
 drop policy if exists "Team can view media" on public.media;
+drop policy if exists "Workspace members can view media" on public.media;
 drop policy if exists "Users can add their own media" on public.media;
+drop policy if exists "Workspace members can add media" on public.media;
+drop policy if exists "Workspace members can update their own media" on public.media;
+drop policy if exists "Workspace members can delete their own media" on public.media;
 
 create policy "Workspace members can view media"
   on public.media for select

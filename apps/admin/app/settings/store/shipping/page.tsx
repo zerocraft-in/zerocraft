@@ -8,6 +8,7 @@ import { ShippingMethodsEditor } from '@/components/settings/store/ShippingMetho
 import { saveStoreShippingAction } from '@/lib/settings/actions'
 import { getStoreShipping } from '@/lib/settings/data'
 import { canEditSettings, getCaller } from '@/lib/settings/authorize'
+import { getCallerStore } from '@/lib/permissions/server'
 
 export const metadata: Metadata = { title: 'Store · Shipping' }
 
@@ -15,7 +16,10 @@ export default async function StoreShippingSettingsPage() {
   const session = await getSession()
   if (!session) redirect('/login')
 
-  const [settings, caller] = await Promise.all([getStoreShipping(), getCaller()])
+  // Tenant identity is explicit (Phase 33 A3): reads are scoped to the
+  // caller's verified store and fail closed when it cannot be resolved.
+  const [caller, store] = await Promise.all([getCaller(), getCallerStore()])
+  const settings = await getStoreShipping(store?.storeId ?? null)
   const readOnly = !canEditSettings(caller?.role)
 
   return (

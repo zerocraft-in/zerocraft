@@ -4,20 +4,19 @@
 -- mutations inside a single transaction with advisory locking, preventing
 -- TOCTOU races when multiple concurrent requests target the last studio owner.
 --
--- Functions verify caller authorization, acquire an advisory lock on the
--- studio workspace, check the last-owner invariant, perform the mutation,
--- and release the lock — all atomically.
---
--- EXECUTE is restricted to authenticated users; the functions themselves
--- enforce that callers are studio workspace owners/admins before allowing
--- any mutation.
+-- This is the first installed version of these functions. It binds the acting
+-- identity to auth.uid() whenever a JWT is present, permits the non-JWT path
+-- only for service_role (the trusted server-side invocation path used by
+-- apps/admin), revokes EXECUTE from PUBLIC, anon and authenticated, and grants
+-- EXECUTE only to service_role. The later
+-- 20261205000001_platform_rpc_security_hardening.sql migration re-applies the
+-- same definitions idempotently.
 --
 -- Applied AFTER 20261201000002_platform_rls_policies.sql.
 
 -- ------------------------------------------------------------------
 -- Atomic last-owner-protected studio role update
 -- ------------------------------------------------------------------
-
 create or replace function public.set_studio_member_role_atomic(
   p_caller_id uuid,
   p_target_profile_id uuid,
@@ -30,23 +29,42 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_uid         uuid := auth.uid();
+  v_actor_id    uuid;
   v_caller_role text;
   v_target_role text;
   v_owner_count integer;
 begin
-  -- Verify caller is a member of the studio workspace and has owner/admin role.
+  -- Bind the acting identity. A JWT caller must match p_caller_id. The only
+  -- non-JWT path is service_role, which is the trusted server context.
+  if v_uid is not null then
+    if p_caller_id is distinct from v_uid then
+      raise exception 'Caller identity mismatch.' using errcode = '42501';
+    end if;
+    v_actor_id := v_uid;
+  elsif auth.role() = 'service_role' then
+    v_actor_id := p_caller_id;
+  else
+    raise exception 'Not authorized.' using errcode = '42501';
+  end if;
+
+  if p_new_role not in ('owner', 'admin', 'editor', 'viewer') then
+    raise exception 'Invalid role.' using errcode = '22023';
+  end if;
+
+  -- Verify the actor is a member of the studio workspace and has owner/admin role.
   select sm.role into v_caller_role
   from public.workspace_members sm
-  where sm.profile_id = p_caller_id
+  where sm.profile_id = v_actor_id
     and sm.workspace_id = p_workspace_id
   limit 1;
 
   if v_caller_role is null then
-    raise exception 'Caller is not a member of this workspace.';
+    raise exception 'Caller is not a member of this workspace.' using errcode = '42501';
   end if;
 
   if v_caller_role not in ('owner', 'admin') then
-    raise exception 'Caller is not authorized to manage members in this workspace.';
+    raise exception 'Caller is not authorized to manage members in this workspace.' using errcode = '42501';
   end if;
 
   -- Acquire advisory lock on the studio workspace to prevent concurrent last-owner races.
@@ -59,17 +77,17 @@ begin
     and sm.workspace_id = p_workspace_id;
 
   if v_target_role is null then
-    raise exception 'Target member not found in this workspace.';
+    raise exception 'Target member not found in this workspace.' using errcode = 'P0002';
   end if;
 
   -- Prevent self-demotion from owner.
-  if p_caller_id = p_target_profile_id
+  if v_actor_id = p_target_profile_id
      and p_new_role <> 'owner'
      and v_target_role = 'owner' then
-    raise exception 'You cannot remove your own owner access.';
+    raise exception 'You cannot remove your own owner access.' using errcode = '42501';
   end if;
 
-  -- Count owners in this workspace after accounting for the target's new role.
+  -- Count owners in this workspace.
   select count(*) into v_owner_count
   from public.workspace_members sm
   where sm.workspace_id = p_workspace_id
@@ -79,7 +97,7 @@ begin
   if v_target_role = 'owner'
      and p_new_role <> 'owner'
      and v_owner_count <= 1 then
-    raise exception 'This is the only owner. Give someone else owner access first.';
+    raise exception 'This is the only owner. Give someone else owner access first.' using errcode = '42501';
   end if;
 
   -- Perform the role update atomically (inside the advisory lock transaction).
@@ -90,19 +108,14 @@ begin
     and workspace_id = p_workspace_id;
 
   if not found then
-    raise exception 'Target member not found in this workspace.';
+    raise exception 'Target member not found in this workspace.' using errcode = 'P0002';
   end if;
 end;
 $$;
 
--- Restrict EXECUTE to authenticated users only.
-revoke all on function public.set_studio_member_role_atomic(uuid, uuid, uuid, text) from public;
-grant execute on function public.set_studio_member_role_atomic(uuid, uuid, uuid, text) to authenticated;
-
 -- ------------------------------------------------------------------
 -- Atomic last-owner-protected studio member removal
 -- ------------------------------------------------------------------
-
 create or replace function public.remove_studio_member_atomic(
   p_caller_id uuid,
   p_target_profile_id uuid,
@@ -114,40 +127,56 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_uid         uuid := auth.uid();
+  v_actor_id    uuid;
   v_caller_role text;
   v_target_role text;
   v_owner_count integer;
 begin
-  -- Verify caller is a member of the studio workspace and has owner/admin role.
+  -- Bind the acting identity. A JWT caller must match p_caller_id. The only
+  -- non-JWT path is service_role, which is the trusted server context.
+  if v_uid is not null then
+    if p_caller_id is distinct from v_uid then
+      raise exception 'Caller identity mismatch.' using errcode = '42501';
+    end if;
+    v_actor_id := v_uid;
+  elsif auth.role() = 'service_role' then
+    v_actor_id := p_caller_id;
+  else
+    raise exception 'Not authorized.' using errcode = '42501';
+  end if;
+
+  -- Verify the actor is a member of the studio workspace and has owner/admin role.
   select sm.role into v_caller_role
   from public.workspace_members sm
-  where sm.profile_id = p_caller_id
+  where sm.profile_id = v_actor_id
     and sm.workspace_id = p_workspace_id
   limit 1;
 
   if v_caller_role is null then
-    raise exception 'Caller is not a member of this workspace.';
+    raise exception 'Caller is not a member of this workspace.' using errcode = '42501';
   end if;
 
   if v_caller_role not in ('owner', 'admin') then
-    raise exception 'Caller is not authorized to manage members in this workspace.';
+    raise exception 'Caller is not authorized to manage members in this workspace.' using errcode = '42501';
   end if;
 
   -- Acquire advisory lock on the studio workspace to prevent concurrent last-owner races.
   perform pg_advisory_xact_lock(hashtext('studio_member:' || p_workspace_id::text));
 
-  -- Verify the target member exists in this workspace.
-  if not exists (
-    select 1 from public.workspace_members sm
-    where sm.profile_id = p_target_profile_id
-      and sm.workspace_id = p_workspace_id
-  ) then
-    raise exception 'Target member not found in this workspace.';
+  -- Fetch the target member's current role in this workspace.
+  select sm.role into v_target_role
+  from public.workspace_members sm
+  where sm.profile_id = p_target_profile_id
+    and sm.workspace_id = p_workspace_id;
+
+  if v_target_role is null then
+    raise exception 'Target member not found in this workspace.' using errcode = 'P0002';
   end if;
 
   -- Prevent self-removal.
-  if p_caller_id = p_target_profile_id then
-    raise exception 'You cannot remove your own membership.';
+  if v_actor_id = p_target_profile_id then
+    raise exception 'You cannot remove your own membership.' using errcode = '42501';
   end if;
 
   -- Count owners in this workspace.
@@ -157,14 +186,8 @@ begin
     and sm.role = 'owner';
 
   -- Protect the final owner from removal.
-  -- Fetch the target's role to check if it's an owner.
-  select sm.role into v_target_role
-  from public.workspace_members sm
-  where sm.profile_id = p_target_profile_id
-    and sm.workspace_id = p_workspace_id;
-
   if v_target_role = 'owner' and v_owner_count <= 1 then
-    raise exception 'This is the only owner. Give someone else owner access first.';
+    raise exception 'This is the only owner. Give someone else owner access first.' using errcode = '42501';
   end if;
 
   -- Remove the workspace membership row atomically.
@@ -173,11 +196,20 @@ begin
     and workspace_id = p_workspace_id;
 
   if not found then
-    raise exception 'Target member not found in this workspace.';
+    raise exception 'Target member not found in this workspace.' using errcode = 'P0002';
   end if;
 end;
 $$;
 
--- Restrict EXECUTE to authenticated users only.
-revoke all on function public.remove_studio_member_atomic(uuid, uuid, uuid) from public;
-grant execute on function public.remove_studio_member_atomic(uuid, uuid, uuid) to authenticated;
+-- ------------------------------------------------------------------
+-- Privileges: service_role is the only trusted invocation path
+-- ------------------------------------------------------------------
+revoke all on function public.set_studio_member_role_atomic(uuid, uuid, uuid, text)
+  from public, anon, authenticated;
+revoke all on function public.remove_studio_member_atomic(uuid, uuid, uuid)
+  from public, anon, authenticated;
+
+grant execute on function public.set_studio_member_role_atomic(uuid, uuid, uuid, text)
+  to service_role;
+grant execute on function public.remove_studio_member_atomic(uuid, uuid, uuid)
+  to service_role;

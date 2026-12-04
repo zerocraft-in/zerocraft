@@ -1,22 +1,22 @@
 -- Commerce DB: Atomic last-owner protection for store members (additive)
 --
--- Provides a SECURITY DEFINER function that performs last-owner checks and
+-- Provides SECURITY DEFINER functions that perform last-owner checks and
 -- mutations inside a single transaction with advisory locking, preventing
 -- TOCTOU races when multiple concurrent requests target the last owner.
 --
--- The function verifies caller authorization, acquires an advisory lock on
--- the store, checks the last-owner invariant, performs the mutation, and
--- releases the lock — all atomically.
---
--- EXECUTE is restricted to authenticated users; the function itself enforces
--- that callers are store owners/admins before allowing any mutation.
+-- This is the first installed version of these functions. It binds the acting
+-- identity to auth.uid() whenever a JWT is present, permits the non-JWT path
+-- only for service_role (the trusted server-side invocation path used by
+-- apps/admin), revokes EXECUTE from PUBLIC, anon and authenticated, and grants
+-- EXECUTE only to service_role. The later
+-- 20261205000002_commerce_rpc_security_hardening.sql migration re-applies the
+-- same definitions idempotently.
 --
 -- Applied AFTER 20261202000001_store_members_security.sql.
 
 -- ------------------------------------------------------------------
--- Atomic last-owner-protected member demotion/removal
+-- Atomic last-owner-protected member role update
 -- ------------------------------------------------------------------
-
 create or replace function public.set_store_member_role_atomic(
   p_caller_id uuid,
   p_target_id uuid,
@@ -29,23 +29,42 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_uid         uuid := auth.uid();
+  v_actor_id    uuid;
   v_caller_role text;
   v_target_role text;
   v_owner_count integer;
 begin
-  -- Verify caller is a member of the store and has owner/admin role.
+  -- Bind the acting identity. A JWT caller must match p_caller_id. The only
+  -- non-JWT path is service_role, which is the trusted server context.
+  if v_uid is not null then
+    if p_caller_id is distinct from v_uid then
+      raise exception 'Caller identity mismatch.' using errcode = '42501';
+    end if;
+    v_actor_id := v_uid;
+  elsif auth.role() = 'service_role' then
+    v_actor_id := p_caller_id;
+  else
+    raise exception 'Not authorized.' using errcode = '42501';
+  end if;
+
+  if p_new_role not in ('owner', 'admin', 'editor', 'viewer') then
+    raise exception 'Invalid role.' using errcode = '22023';
+  end if;
+
+  -- Verify the actor is a member of the store and has owner/admin role.
   select sm.role into v_caller_role
   from public.store_members sm
-  where sm.auth_user_id = p_caller_id
+  where sm.auth_user_id = v_actor_id
     and sm.store_id = p_store_id
   limit 1;
 
   if v_caller_role is null then
-    raise exception 'Caller is not a member of this store.';
+    raise exception 'Caller is not a member of this store.' using errcode = '42501';
   end if;
 
   if v_caller_role not in ('owner', 'admin') then
-    raise exception 'Caller is not authorized to manage members in this store.';
+    raise exception 'Caller is not authorized to manage members in this store.' using errcode = '42501';
   end if;
 
   -- Acquire advisory lock on the store to prevent concurrent last-owner races.
@@ -58,17 +77,21 @@ begin
     and sm.store_id = p_store_id;
 
   if v_target_role is null then
-    raise exception 'Target member not found in this store.';
+    raise exception 'Target member not found in this store.' using errcode = 'P0002';
   end if;
 
   -- Prevent self-demotion from owner.
-  if p_caller_id = (select sm.auth_user_id from public.store_members sm where sm.id = p_target_id limit 1)
+  if v_actor_id = (
+    select sm.auth_user_id
+    from public.store_members sm
+    where sm.id = p_target_id
+  )
      and p_new_role <> 'owner'
      and v_target_role = 'owner' then
-    raise exception 'You cannot remove your own owner access.';
+    raise exception 'You cannot remove your own owner access.' using errcode = '42501';
   end if;
 
-  -- Count owners in this store after accounting for the target's new role.
+  -- Count owners in this store.
   select count(*) into v_owner_count
   from public.store_members sm
   where sm.store_id = p_store_id
@@ -78,7 +101,7 @@ begin
   if v_target_role = 'owner'
      and p_new_role <> 'owner'
      and v_owner_count <= 1 then
-    raise exception 'This is the only owner. Give someone else owner access first.';
+    raise exception 'This is the only owner. Give someone else owner access first.' using errcode = '42501';
   end if;
 
   -- Perform the role update atomically (inside the advisory lock transaction).
@@ -89,19 +112,14 @@ begin
     and store_id = p_store_id;
 
   if not found then
-    raise exception 'Target member not found in this store.';
+    raise exception 'Target member not found in this store.' using errcode = 'P0002';
   end if;
 end;
 $$;
 
--- Restrict EXECUTE to authenticated users only.
-revoke all on function public.set_store_member_role_atomic(uuid, uuid, uuid, text) from public;
-grant execute on function public.set_store_member_role_atomic(uuid, uuid, uuid, text) to authenticated;
-
 -- ------------------------------------------------------------------
 -- Atomic last-owner-protected member removal
 -- ------------------------------------------------------------------
-
 create or replace function public.remove_store_member_atomic(
   p_caller_id uuid,
   p_target_id uuid,
@@ -113,41 +131,57 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_caller_role text;
+  v_uid                uuid := auth.uid();
+  v_actor_id           uuid;
+  v_caller_role        text;
   v_target_auth_user_id uuid;
-  v_owner_count integer;
+  v_target_role        text;
+  v_owner_count        integer;
 begin
-  -- Verify caller is a member of the store and has owner/admin role.
+  -- Bind the acting identity. A JWT caller must match p_caller_id. The only
+  -- non-JWT path is service_role, which is the trusted server context.
+  if v_uid is not null then
+    if p_caller_id is distinct from v_uid then
+      raise exception 'Caller identity mismatch.' using errcode = '42501';
+    end if;
+    v_actor_id := v_uid;
+  elsif auth.role() = 'service_role' then
+    v_actor_id := p_caller_id;
+  else
+    raise exception 'Not authorized.' using errcode = '42501';
+  end if;
+
+  -- Verify the actor is a member of the store and has owner/admin role.
   select sm.role into v_caller_role
   from public.store_members sm
-  where sm.auth_user_id = p_caller_id
+  where sm.auth_user_id = v_actor_id
     and sm.store_id = p_store_id
   limit 1;
 
   if v_caller_role is null then
-    raise exception 'Caller is not a member of this store.';
+    raise exception 'Caller is not a member of this store.' using errcode = '42501';
   end if;
 
   if v_caller_role not in ('owner', 'admin') then
-    raise exception 'Caller is not authorized to manage members in this store.';
+    raise exception 'Caller is not authorized to manage members in this store.' using errcode = '42501';
   end if;
 
   -- Acquire advisory lock on the store to prevent concurrent last-owner races.
   perform pg_advisory_xact_lock(hashtext('store_member:' || p_store_id::text));
 
-  -- Fetch the target member's auth_user_id and role.
+  -- Fetch the target member's identity and current role.
   select sm.auth_user_id, sm.role into v_target_auth_user_id, v_target_role
   from public.store_members sm
   where sm.id = p_target_id
     and sm.store_id = p_store_id;
 
   if v_target_auth_user_id is null then
-    raise exception 'Target member not found in this store.';
+    raise exception 'Target member not found in this store.' using errcode = 'P0002';
   end if;
 
   -- Prevent self-removal.
-  if p_caller_id = v_target_auth_user_id then
-    raise exception 'You cannot remove your own membership.';
+  if v_actor_id = v_target_auth_user_id then
+    raise exception 'You cannot remove your own membership.' using errcode = '42501';
   end if;
 
   -- Count owners in this store.
@@ -158,7 +192,7 @@ begin
 
   -- Protect the final owner from removal.
   if v_target_role = 'owner' and v_owner_count <= 1 then
-    raise exception 'This is the only owner. Give someone else owner access first.';
+    raise exception 'This is the only owner. Give someone else owner access first.' using errcode = '42501';
   end if;
 
   -- Remove the store membership row atomically.
@@ -167,11 +201,20 @@ begin
     and store_id = p_store_id;
 
   if not found then
-    raise exception 'Target member not found in this store.';
+    raise exception 'Target member not found in this store.' using errcode = 'P0002';
   end if;
 end;
 $$;
 
--- Restrict EXECUTE to authenticated users only.
-revoke all on function public.remove_store_member_atomic(uuid, uuid, uuid) from public;
-grant execute on function public.remove_store_member_atomic(uuid, uuid, uuid) to authenticated;
+-- ------------------------------------------------------------------
+-- Privileges: service_role is the only trusted invocation path
+-- ------------------------------------------------------------------
+revoke all on function public.set_store_member_role_atomic(uuid, uuid, uuid, text)
+  from public, anon, authenticated;
+revoke all on function public.remove_store_member_atomic(uuid, uuid, uuid)
+  from public, anon, authenticated;
+
+grant execute on function public.set_store_member_role_atomic(uuid, uuid, uuid, text)
+  to service_role;
+grant execute on function public.remove_store_member_atomic(uuid, uuid, uuid)
+  to service_role;
