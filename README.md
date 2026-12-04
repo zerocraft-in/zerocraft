@@ -6,6 +6,8 @@ Zerocraft is a digital services platform — brand studio, business management, 
 
 This repository contains the ZeroCraft monorepo. The production admin application is `apps/admin`.
 
+Project documentation is organized under [`docs/`](./docs/README.md). Reports are grouped by area under `docs/reports/` and `docs/audits/`; the repository root is reserved for the README, workspace configuration, and environment templates.
+
 ## Apps
 
 | App | Domain | Description |

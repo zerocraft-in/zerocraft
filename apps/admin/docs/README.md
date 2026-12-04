@@ -28,8 +28,8 @@ apps/admin/docs/
 
 ## Current project gates
 
-The latest repository-level gate reports are kept at the repository root because they cover Vercel, Cloudflare, GitHub, and Supabase together:
+Repository-level gate reports live under the canonical root `docs/` tree because they cover Vercel, Cloudflare, GitHub, and Supabase together:
 
-- [Final pre-deployment gate](../../../ADMIN_FINAL_PREDEPLOYMENT_GATE_REPORT.md)
-- [Production readiness](../../../ADMIN_PRODUCTION_READINESS_REPORT.md)
-- [Environment audit](../../../ADMIN_ENVIRONMENT_VARIABLE_AUDIT.md)
+- [Final pre-deployment gate](../../../docs/reports/admin/deployment/ADMIN_FINAL_PREDEPLOYMENT_GATE_REPORT.md)
+- [Production readiness](../../../docs/reports/admin/deployment/ADMIN_PRODUCTION_READINESS_REPORT.md)
+- [Environment audit](../../../docs/audits/ADMIN_ENVIRONMENT_VARIABLE_AUDIT.md)
