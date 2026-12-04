@@ -1,6 +1,6 @@
 {
   "name": "zerocraft",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "scripts": {
     "build": "turbo build",
@@ -9,6 +9,7 @@
     "typecheck": "turbo typecheck",
     "test": "turbo test",
     "security:gates": "node infrastructure/security/supabase-gates.mjs",
+    "version:check": "node scripts/release-check.mjs",
     "clean": "turbo clean",
     "format": "prettier --write \"**/*.{ts,tsx,md}\""
   },
