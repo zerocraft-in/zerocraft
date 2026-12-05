@@ -9,7 +9,22 @@
    4. Auth
    5. Dashboard
    ============================================ */
+@font-face {
+  font-family: 'Inter';
+  src: url('https://cdn.zerocraft.in/fonts/Inter-VariableFont_opsz,wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
+@font-face {
+  font-family: 'Inter';
+  src: url('https://cdn.zerocraft.in/fonts/Inter-Italic-VariableFont_opsz,wght.ttf')
+    format('truetype');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
 @theme {
   --color-paper: #fafafa;
   --color-surface: #ffffff;
@@ -28,9 +43,7 @@
   --color-store-600: #c14522;
   --color-store-700: #99351a;
 
-  --font-mono:
-    var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas,
-    monospace;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --animate-dirty-pulse: dirty-pulse 1.9s ease-out infinite;
 
@@ -47,11 +60,13 @@
   }
 }
 
-@import "../styles/index.css";
+@import '@zerocraft/ui/theme.css';
+
+@import '../styles/index.css';
 
 body {
   background: var(--bg-secondary);
-    min-height: 100dvh;
+  min-height: 100dvh;
 }
 .app {
   position: relative;
@@ -75,5 +90,4 @@ body {
   overflow-y: auto;
   padding: 22px 28px 90px;
   position: relative;
-
 }

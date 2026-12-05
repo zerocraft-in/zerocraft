@@ -14,9 +14,8 @@
     "module": "esnext",
     "esModuleInterop": true,
     "moduleResolution": "bundler",
-    "baseUrl": ".",
     "paths": {
-      "@/components/theme/ThemeProvider": ["components/theme/ThemeProvider"]
+      "@/components/theme/ThemeProvider": ["./components/theme/ThemeProvider"]
     },
     "resolveJsonModule": true,
     "isolatedModules": true,

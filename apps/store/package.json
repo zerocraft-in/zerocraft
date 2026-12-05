@@ -23,10 +23,8 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.0.0",
     "@zerocraft/config": "workspace:*",
     "@types/react": "^19.0.0",
-    "tailwindcss": "^4.0.0",
     "typescript": "^5.6.3"
   }
 }

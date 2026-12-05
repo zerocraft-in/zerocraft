@@ -1,19 +1,15 @@
-import type { Metadata } from "next";
-import "./globals.css";
-import { ThemeProvider, themeScript } from "@/components/theme/ThemeProvider";
-import { DirtyProvider } from "@/components/ui/dirty";
+import type { Metadata } from 'next';
+import './globals.css';
+import { ThemeProvider, themeScript } from '@/components/theme/ThemeProvider';
+import { DirtyProvider } from '@/components/ui/dirty';
 
 export const metadata: Metadata = {
-  title: { default: "Zerocraft Admin", template: "%s | Admin" },
-  description: "Zerocraft Business Management Platform",
+  title: { default: 'Zerocraft Admin', template: '%s | Admin' },
+  description: 'Zerocraft Business Management Platform',
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>

@@ -1,7 +1,2 @@
-@import "tailwindcss";
 @import "@zerocraft/ui/theme.css";
-
-/* Tailwind v4 does not scan outside the app by default.
-   Tell it where the shared UI package and app sources live. */
-@source "../../../packages/ui/src";
-@source "../**/*.{ts,tsx}";
+@import "./custom.css";
