@@ -50,8 +50,72 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
         env:
+          NEXT_DIST_DIR: .next-ci
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           COMMERCE_SUPABASE_URL: ${{ secrets.COMMERCE_SUPABASE_URL }}
           COMMERCE_SUPABASE_ANON_KEY: ${{ secrets.COMMERCE_SUPABASE_ANON_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  backend-staging:
+    name: Local Supabase staging and backend E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start isolated platform and commerce stacks
+        env:
+          SUPABASE_EXPERIMENTAL_STACK: '1'
+        run: |
+          supabase start --workdir infrastructure/platform --yes --exclude functions,analytics --eager
+          supabase start --workdir infrastructure/commerce --yes --exclude functions,analytics --eager
+      - name: Run pgTAP migration, ACL, and policy checks
+        env:
+          SUPABASE_EXPERIMENTAL_STACK: '1'
+        run: |
+          platform_db=$(docker ps --filter name=supabase-platform-database --format '{{.Names}}' | head -n 1)
+          commerce_db=$(docker ps --filter name=supabase-commerce-database --format '{{.Names}}' | head -n 1)
+          test -n "$platform_db" && test -n "$commerce_db"
+          docker exec "$platform_db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'create extension if not exists pgtap'
+          docker exec "$commerce_db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'create extension if not exists pgtap'
+          docker run --rm --network "container:$platform_db" \
+            -v "$GITHUB_WORKSPACE/infrastructure/platform/supabase/tests:/tests:ro" \
+            -e PGHOST=127.0.0.1 -e PGPORT=5432 -e PGUSER=postgres -e PGPASSWORD=postgres -e PGDATABASE=postgres \
+            --entrypoint /bin/sh public.ecr.aws/supabase/pg_prove:3.36 -lc 'pg_prove /tests/platform_rls_test.sql'
+          docker run --rm --network "container:$commerce_db" \
+            -v "$GITHUB_WORKSPACE/infrastructure/commerce/supabase/tests:/tests:ro" \
+            -e PGHOST=127.0.0.1 -e PGPORT=5432 -e PGUSER=postgres -e PGPASSWORD=postgres -e PGDATABASE=postgres \
+            --entrypoint /bin/sh public.ecr.aws/supabase/pg_prove:3.36 -lc 'pg_prove /tests/commerce_rls_test.sql'
+      - name: Run transactional RLS and catalog smoke tests
+        run: |
+          platform_db=$(docker ps --filter name=supabase-platform-database --format '{{.Names}}' | head -n 1)
+          commerce_db=$(docker ps --filter name=supabase-commerce-database --format '{{.Names}}' | head -n 1)
+          docker cp infrastructure/platform/supabase/tests/rls_smoke.sql "$platform_db:/tmp/platform_rls_smoke.sql"
+          docker cp infrastructure/commerce/supabase/tests/rls_smoke.sql "$commerce_db:/tmp/commerce_rls_smoke.sql"
+          docker exec "$platform_db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/platform_rls_smoke.sql
+          docker exec "$commerce_db" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/commerce_rls_smoke.sql
+      - name: Install Chromium for backend Playwright E2E
+        run: pnpm --dir apps/admin exec playwright install --with-deps chromium
+      - name: Export local Supabase credentials
+        env:
+          SUPABASE_EXPERIMENTAL_STACK: '1'
+        run: |
+          platform=$(supabase status --workdir infrastructure/platform --env)
+          commerce=$(supabase status --workdir infrastructure/commerce --env)
+          echo "LOCAL_PLATFORM_URL=$(echo "$platform" | jq -r .API_URL)" >> "$GITHUB_ENV"
+          echo "LOCAL_COMMERCE_URL=$(echo "$commerce" | jq -r .API_URL)" >> "$GITHUB_ENV"
+          echo "LOCAL_SUPABASE_ANON_KEY=$(echo "$platform" | jq -r .ANON_KEY)" >> "$GITHUB_ENV"
+          echo "LOCAL_SUPABASE_SERVICE_ROLE_KEY=$(echo "$platform" | jq -r .SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
+      - name: Run authenticated local backend E2E
+        env:
+          LOCAL_BACKEND_E2E: 'true'
+          PLAYWRIGHT_SKIP_SERVER: '1'
+        run: pnpm --dir apps/admin exec playwright test tests/e2e/local-backend.spec.ts --project=chromium

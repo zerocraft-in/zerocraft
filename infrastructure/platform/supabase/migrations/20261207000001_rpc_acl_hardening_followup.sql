@@ -38,7 +38,14 @@ revoke all on function public.current_user_role() from public;
 grant execute on function public.current_user_role() to anon, authenticated, service_role;
 
 -- Event-trigger execution is owned by postgres; external roles do not need RPC
--- access. Keep the function and ensure_rls event trigger intact.
-revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+-- access. Older databases may not have this optional helper, so keep the ACL
+-- hardening idempotent instead of failing a clean migration replay.
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end;
+$$;
 
 commit;

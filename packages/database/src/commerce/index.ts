@@ -19,3 +19,4 @@ export function createCommerceAdminClient() {
 
 // Generated database types — regenerate with `npx supabase gen types typescript --linked`
 export * from '../generated/database.commerce'
+export * from './catalog'

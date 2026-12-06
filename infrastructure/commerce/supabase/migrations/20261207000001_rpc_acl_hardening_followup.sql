@@ -16,6 +16,12 @@ $$;
 
 revoke all on function public.commerce_set_updated_at() from public, anon, authenticated;
 revoke all on function public.enforce_store_last_owner() from public, anon, authenticated;
-revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end;
+$$;
 
 commit;

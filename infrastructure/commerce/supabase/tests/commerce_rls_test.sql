@@ -1,0 +1,10 @@
+begin;
+select plan(6);
+select ok((select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and relrowsecurity) = (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'), 'all public tables have RLS enabled');
+select ok(not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'products' and policyname = 'Public can view active products'), 'global product read policy is absent');
+select ok(has_function_privilege('anon', 'public.list_public_products(uuid)', 'execute'), 'anon can call only the public catalog RPC');
+select ok(not has_function_privilege('anon', 'private.is_store_member(uuid)', 'execute'), 'anon cannot execute private store helper');
+select ok(not has_schema_privilege('anon', 'private', 'usage'), 'private helper schema is hidden from anon');
+select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'products' and policyname = 'Store members can manage products' and 'authenticated' = any(roles)), 'product tenant policy targets authenticated');
+select * from finish();
+rollback;
