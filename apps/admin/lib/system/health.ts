@@ -14,6 +14,20 @@ async function httpCheck(name: string, url: string, headers?: HeadersInit): Prom
   }
 }
 
+async function expectedStatusCheck(name: string, url: string, expected: number, headers?: HeadersInit): Promise<Check> {
+  try {
+    const response = await fetch(url, { headers, signal: timeout(), cache: "no-store" });
+    return {
+      name,
+      status: response.status === expected ? "ok" : "error",
+      detail: `${response.status} ${response.statusText} (expected ${expected})`,
+      url,
+    };
+  } catch (error) {
+    return { name, status: "error", detail: error instanceof Error ? error.message : "request failed", url };
+  }
+}
+
 async function githubCheck(): Promise<Check> {
   const repository = process.env.GITHUB_REPOSITORY ?? "zerocraft-in/zerocraft";
   const headers: HeadersInit = { accept: "application/vnd.github+json" };
@@ -35,13 +49,18 @@ export async function getSystemHealth(): Promise<SystemHealth> {
   const platform = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const commerce = process.env.COMMERCE_SUPABASE_URL;
   const commerceKey = process.env.COMMERCE_SUPABASE_ANON_KEY;
+  const cdn = process.env.NEXT_PUBLIC_CDN_URL ?? "https://cdn.zerocraft.in";
+  const worker = process.env.CLOUDFLARE_WORKER_URL ?? "https://zerocraft-public-cdn.zerocraft-studio.workers.dev";
   const checks = await Promise.all([
     githubCheck(),
-    platform ? httpCheck("Supabase Platform", `${platform}/rest/v1/`, { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "" }) : Promise.resolve({ name: "Supabase Platform", status: "unknown" as const, detail: "URL not configured" }),
-    commerce ? httpCheck("Supabase Commerce", `${commerce}/rest/v1/`, { apikey: commerceKey ?? "" }) : Promise.resolve({ name: "Supabase Commerce", status: "unknown" as const, detail: "URL not configured" }),
+    platform ? httpCheck("Supabase Platform", `${platform}/auth/v1/health`, { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "" }) : Promise.resolve({ name: "Supabase Platform", status: "unknown" as const, detail: "URL not configured" }),
+    commerce ? httpCheck("Supabase Commerce", `${commerce}/auth/v1/health`, { apikey: commerceKey ?? "" }) : Promise.resolve({ name: "Supabase Commerce", status: "unknown" as const, detail: "URL not configured" }),
     httpCheck("Studio", process.env.NEXT_PUBLIC_SITE_URL?.replace("store.", "") ?? "https://zerocraft.in/"),
     httpCheck("Store", process.env.NEXT_PUBLIC_SITE_URL ?? "https://store.zerocraft.in/"),
-    httpCheck("CDN", "https://cdn.zerocraft.in/fonts/inter-variable.ttf"),
+    httpCheck("CDN", `${cdn}/fonts/inter-variable.ttf`),
+    httpCheck("Public CDN Worker", `${worker}/catalog/zero-grid-poster.svg`),
+    expectedStatusCheck("CDN missing-object isolation", `${cdn}/does-not-exist`, 404),
+    expectedStatusCheck("Worker missing-object isolation", `${worker}/does-not-exist`, 404),
   ]);
   const failed = checks.some((check) => check.status === "error");
   const unknown = checks.some((check) => check.status === "unknown");

@@ -35,5 +35,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       - name: Smoke test public CDN
         run: |
-          curl --fail --silent --show-error --location --head https://cdn.zerocraft.in/fonts/inter-variable.ttf
+          headers=$(curl --fail --silent --show-error --location --dump-header - --output /dev/null https://cdn.zerocraft.in/fonts/inter-variable.ttf)
+          grep -qi '^HTTP/.* 200' <<<"$headers"
+          grep -qi '^content-type: font/ttf' <<<"$headers"
+          grep -qi '^x-content-type-options: nosniff' <<<"$headers"
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' https://cdn.zerocraft.in/does-not-exist)" = "404"
+          worker_headers=$(curl --fail --silent --show-error --location --dump-header - --output /dev/null https://zerocraft-public-cdn.zerocraft-studio.workers.dev/catalog/zero-grid-poster.svg)
+          grep -qi '^HTTP/.* 200' <<<"$worker_headers"
+          grep -qi '^x-content-type-options: nosniff' <<<"$worker_headers"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' https://zerocraft-public-cdn.zerocraft-studio.workers.dev/does-not-exist)" = "404"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST https://zerocraft-public-cdn.zerocraft-studio.workers.dev/catalog/zero-grid-poster.svg)" = "405"

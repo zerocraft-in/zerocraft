@@ -1,0 +1,28 @@
+name: Cloudflare Token Expiry Reminder
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 1 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  expiry:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check documented token expiry
+        shell: bash
+        env:
+          EXPIRES_AT: ${{ vars.CLOUDFLARE_TOKEN_EXPIRES_AT || '2027-12-06' }}
+        run: |
+          set -euo pipefail
+          expires=$(date -u -d "$EXPIRES_AT" +%s)
+          now=$(date -u +%s)
+          days=$(( (expires - now) / 86400 ))
+          echo "Cloudflare token expires in $days days ($EXPIRES_AT UTC)." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$days" -le 30 ]; then
+            echo "Rotation required within 30 days." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
