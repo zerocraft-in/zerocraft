@@ -9,6 +9,7 @@ import {
 import { StatCards, type Stat } from "@/components/store/StatCards";
 
 export const metadata: Metadata = { title: "Store Dashboard" };
+export const dynamic = "force-dynamic";
 
 /** Start of the current month, for month-to-date queries. */
 function getStartOfMonth(date = new Date()) {
