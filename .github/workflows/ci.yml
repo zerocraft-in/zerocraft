@@ -52,10 +52,10 @@ jobs:
       - run: pnpm build
         env:
           NEXT_DIST_DIR: .next-ci
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          COMMERCE_SUPABASE_URL: ${{ secrets.COMMERCE_SUPABASE_URL }}
-          COMMERCE_SUPABASE_ANON_KEY: ${{ secrets.COMMERCE_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321' }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'ci-placeholder-anon-key' }}
+          COMMERCE_SUPABASE_URL: ${{ secrets.COMMERCE_SUPABASE_URL || 'http://127.0.0.1:54331' }}
+          COMMERCE_SUPABASE_ANON_KEY: ${{ secrets.COMMERCE_SUPABASE_ANON_KEY || 'ci-placeholder-commerce-anon-key' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   backend-staging:
@@ -76,8 +76,8 @@ jobs:
         env:
           SUPABASE_EXPERIMENTAL_STACK: '1'
         run: |
-          supabase start --workdir infrastructure/platform --yes --exclude functions,analytics,mail,studio,storage,realtime --eager
-          supabase start --workdir infrastructure/commerce --yes --exclude functions,analytics,mail,studio,storage,realtime --eager
+          supabase start --workdir infrastructure/platform --yes --exclude functions,analytics,mail,studio,realtime --eager
+          supabase start --workdir infrastructure/commerce --yes --exclude functions,analytics,mail,studio,realtime --eager
       - name: Run pgTAP migration, ACL, and policy checks
         env:
           SUPABASE_EXPERIMENTAL_STACK: '1'
