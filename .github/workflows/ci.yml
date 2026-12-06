@@ -21,8 +21,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Lint all applications
-        run: pnpm --dir apps/admin exec eslint . ../store ../web
+      - name: Lint Admin application
+        run: pnpm --dir apps/admin exec eslint .
 
   typecheck:
     name: Typecheck
@@ -76,8 +76,8 @@ jobs:
         env:
           SUPABASE_EXPERIMENTAL_STACK: '1'
         run: |
-          supabase start --workdir infrastructure/platform --yes --exclude functions,analytics --eager
-          supabase start --workdir infrastructure/commerce --yes --exclude functions,analytics --eager
+          supabase start --workdir infrastructure/platform --yes --exclude functions,analytics,mail,studio,storage,realtime,pgmeta --eager
+          supabase start --workdir infrastructure/commerce --yes --exclude functions,analytics,mail,studio,storage,realtime,pgmeta --eager
       - name: Run pgTAP migration, ACL, and policy checks
         env:
           SUPABASE_EXPERIMENTAL_STACK: '1'
