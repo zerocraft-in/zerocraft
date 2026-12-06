@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { Gear } from "@phosphor-icons/react";
+import { Gauge, Gear } from "@phosphor-icons/react";
 import { ZerocraftLogo } from "@/components/ui/ZerocraftLogo";
 import { UserMenu } from "@/components/ui/UserMenu";
 import { getInitials } from "@/lib/auth/initials";
@@ -95,6 +95,14 @@ export function WorkspaceRail({
       </nav>
 
       <div className="zc-rail__bottom">
+        <Link
+          href="/system/health"
+          className="zc-rail__gear"
+          aria-label="System health"
+          data-label="System health"
+        >
+          <Gauge size={18} weight="regular" />
+        </Link>
         <Link
           href={`/settings/${workspace}/general`}
           className="zc-rail__gear"

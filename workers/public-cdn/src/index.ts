@@ -27,6 +27,7 @@ export default {
     headers.set('etag', object.httpEtag)
     headers.set('cache-control', 'public, max-age=31536000, immutable')
     headers.set('access-control-allow-origin', '*')
+    headers.set('x-content-type-options', 'nosniff')
 
     return new Response(object.body, { headers })
   },
